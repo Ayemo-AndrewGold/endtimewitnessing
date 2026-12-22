@@ -112,11 +112,11 @@ export function SiteHeader() {
   return (
     <>
       <header className="site-header">
-        <Link className="wordmark" href="/" aria-label="GideonWrites home">
+        <Link className="wordmark" href="/" aria-label="EndtimeWitness home">
           <span className="wordmark-mark" aria-hidden="true">
             •
           </span>
-          <span>GideonWrites</span>
+          <span>EndtimeWitness</span>
         </Link>
 
         <Suspense

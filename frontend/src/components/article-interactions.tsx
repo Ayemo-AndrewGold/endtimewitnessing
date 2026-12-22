@@ -53,7 +53,7 @@ function ShareDialog({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${slug || "gideonwrites"}-qr.svg`;
+    link.download = `${slug || "endtimewitness"}-qr.svg`;
     link.click();
     URL.revokeObjectURL(url);
   }

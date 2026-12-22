@@ -175,7 +175,7 @@ export function TractReader({ slug }: { slug: string }) {
                 <p className="article-author">
                   {tract.author}&nbsp; · &nbsp;{formatTractDate(tract.date)}
                 </p>
-                <p className="publication-detail">Published in GideonWrites</p>
+                <p className="publication-detail">Published in EndtimeWitness</p>
               </div>
               <ArticleInteractions slug={tract.slug} title={tract.title} />
             </div>

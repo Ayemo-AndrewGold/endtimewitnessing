@@ -11,7 +11,7 @@ export default function Home() {
       <main className="home-content" id="latest">
         <section className="welcome" aria-labelledby="welcome-title">
           <div className="welcome-copy">
-            <p className="eyebrow">GideonWrites · Tracts &amp; reflections</p>
+            <p className="eyebrow">EndtimeWitness · Tracts &amp; reflections</p>
             <h1 id="welcome-title">
               Words worth
               <br />

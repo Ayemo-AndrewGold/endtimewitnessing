@@ -77,7 +77,7 @@ export function SubscribeModal({ onClose }: { onClose: () => void }) {
       <div className="editorial-modal-content">
         <div className="share-modal-heading">
           <div>
-            <p className="modal-eyebrow">GideonWrites by email</p>
+            <p className="modal-eyebrow">EndtimeWitness by email</p>
             <h2 id="subscribe-modal-title">Receive new tracts</h2>
             <p>Get new writeups delivered quietly to your inbox when published.</p>
           </div>
@@ -132,7 +132,7 @@ export function SubscribeModal({ onClose }: { onClose: () => void }) {
                 type="checkbox"
               />
               <span>
-                I consent to receive new GideonWrites writeups by email. No spam,
+                I consent to receive new EndtimeWitness writeups by email. No spam,
                 and I can unsubscribe at any time.
               </span>
             </label>

@@ -17,9 +17,9 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "GideonWrites — Tracts & reflections worth sitting with",
+  title: "EndtimeWitness — Tracts & reflections worth sitting with",
   description:
-    "Simple, thoughtful writeups and tracts from Pastor Gideon. Read deeply, explore by topic, and share encouragement with others.",
+    "Simple, thoughtful writeups and tracts. Read deeply, explore by topic, and share encouragement with others.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

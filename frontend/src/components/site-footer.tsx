@@ -16,7 +16,7 @@ export function SiteFooter() {
               <span className="wordmark-mark" aria-hidden="true">
                 •
               </span>
-              <span>GideonWrites</span>
+              <span>EndtimeWitness</span>
             </Link>
             <p className="site-footer-note">
               Simple, unhurried writeups to read deeply and share freely.

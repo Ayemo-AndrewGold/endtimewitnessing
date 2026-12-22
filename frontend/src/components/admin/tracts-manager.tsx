@@ -336,7 +336,7 @@ export function TractsManager() {
         type: "success",
         text:
           finalStatus === "published"
-            ? "Tract published and live on GideonWrites."
+            ? "Tract published and live on EndtimeWitness."
             : "Draft saved.",
       });
     } catch (err) {
@@ -381,7 +381,7 @@ export function TractsManager() {
             <span className="wordmark-mark" aria-hidden="true">
               •
             </span>
-            <span>GideonWrites</span>
+            <span>EndtimeWitness</span>
           </Link>
           <span className="admin-badge">Admin</span>
         </div>
@@ -447,7 +447,7 @@ export function TractsManager() {
               <div>
                 <h1 className="admin-panel-title">Email Subscribers</h1>
                 <p className="admin-panel-subtitle">
-                  Readers who consented to receive new GideonWrites tracts by email.
+                  Readers who consented to receive new EndtimeWitness tracts by email.
                 </p>
               </div>
               <button
@@ -835,7 +835,7 @@ export function TractsManager() {
               <div>
                 <h1 className="admin-panel-title">Tracts &amp; Writeups</h1>
                 <p className="admin-panel-subtitle">
-                  Write, edit, and publish tracts for GideonWrites.
+                  Write, edit, and publish tracts for EndtimeWitness.
                 </p>
               </div>
               <button
@@ -866,7 +866,7 @@ export function TractsManager() {
               <div className="tract-empty-state">
                 <p className="tract-empty-title">No tracts here yet</p>
                 <p className="tract-empty-copy">
-                  Start a new writeup to publish it on GideonWrites.
+                  Start a new writeup to publish it on EndtimeWitness.
                 </p>
                 <button
                   className="empty-reset-button"

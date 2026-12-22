@@ -88,7 +88,7 @@ export function KeyGate({
   return (
     <main className="admin-gate-shell">
       <div className="admin-gate-card">
-        <p className="eyebrow">GideonWrites · Admin</p>
+        <p className="eyebrow">EndtimeWitness · Admin</p>
         <h1 className="admin-gate-title">Sign in to publish</h1>
         <p className="admin-gate-copy">
           Enter your admin key to write, edit, and publish tracts or view email
@@ -135,7 +135,7 @@ export function KeyGate({
 
         <div className="admin-gate-footer">
           <Link className="reading-back-link" href="/">
-            <span aria-hidden="true">←</span> Return to GideonWrites
+            <span aria-hidden="true">←</span> Return to EndtimeWitness
           </Link>
         </div>
       </div>
