@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { resolveMediaUrl } from "@/lib/api";
 import {
@@ -9,44 +10,42 @@ import {
   formatViewCount,
 } from "@/lib/tracts";
 
-export function TractCard({
-  tract,
-  onTagClick,
-}: {
+function categoryFor(tract: TractSummary) {
+  const tags = tract.tags.map((tag) => tag.toLowerCase());
+  return tags.some((tag) => /scripture|bible|biblical/.test(tag))
+    ? "Biblical tract"
+    : "Reflection";
+}
+
+export function TractCard({ tract }: {
   tract: TractSummary;
-  onTagClick?: (tag: string) => void;
 }) {
   const imageUrl = resolveMediaUrl(tract.cover_image);
   const href = `/tracts/${tract.slug}`;
+  const category = categoryFor(tract);
 
   return (
-    <article className={`tract-card${imageUrl ? "" : " tract-card-text-only"}`}>
+    <article className={`tract-card figma-tract-card${imageUrl ? "" : " tract-card-text-only"}`}>
       {imageUrl ? (
-        <Link
-          className="tract-image-link"
-          href={href}
-          aria-label={`Read ${tract.title}`}
-        >
+        <Link className="tract-image-link" href={href} aria-label={`Read ${tract.title}`}>
           <div className="tract-image-wrap">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              className="tract-image"
-              src={imageUrl}
-              alt={tract.cover_image_alt || tract.title}
-              loading="lazy"
-            />
+            <img className="tract-image" src={imageUrl} alt={tract.cover_image_alt || tract.title} loading="lazy" />
           </div>
         </Link>
       ) : (
-        <div className="tract-text-accent" aria-hidden="true" />
+        <Link className="tract-image-link tract-image-link-empty" href={href} aria-label={`Read ${tract.title}`}>
+          <div className="tract-image-wrap" />
+        </Link>
       )}
 
-      <div className="tract-card-details">
-        <p className="tract-meta">
+      <div className="tract-card-details figma-tract-card-details">
+        <div className="figma-card-meta">
+          <span className={`writing-type-chip${category === "Biblical tract" ? " writing-type-chip-tract" : ""}`}>
+            {category}
+          </span>
           <span>{formatReadTime(tract.reading_minutes)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{formatViewCount(tract.views)}</span>
-        </p>
+        </div>
 
         <Link className="tract-title-link" href={href}>
           <h3>{tract.title}</h3>
@@ -54,39 +53,15 @@ export function TractCard({
 
         <p className="tract-summary">{tract.excerpt}</p>
 
-        {tract.tags.length > 0 && (
-          <div className="tract-card-tags" aria-label="Tags">
-            {tract.tags.slice(0, 4).map((tag) =>
-              onTagClick ? (
-                <button
-                  className="tag-pill"
-                  key={tag}
-                  onClick={() => onTagClick(tag)}
-                  type="button"
-                >
-                  #{tag}
-                </button>
-              ) : (
-                <Link
-                  className="tag-pill"
-                  href={`/?tag=${encodeURIComponent(tag)}#latest`}
-                  key={tag}
-                >
-                  #{tag}
-                </Link>
-              ),
-            )}
-          </div>
-        )}
-
-        <div className="tract-card-footer">
-          <time className="tract-date" dateTime={tract.date}>
-            {formatTractDate(tract.date)}
-          </time>
-          <Link className="tract-read-cue" href={href}>
-            Read <span aria-hidden="true">→</span>
-          </Link>
+        <div className="figma-card-publication">
+          <span><Image alt="" height={14} src="/images/figma/calendar.svg" width={14} />{formatTractDate(tract.date)}</span>
+          <Image alt="" height={3} src="/images/figma/metadata-dot.svg" width={3} />
+          <span><Image alt="" height={15} src="/images/figma/eye.svg" width={15} />{formatViewCount(tract.views)}</span>
         </div>
+
+        <Link className="tract-read-cue figma-card-read" href={href}>
+          Read {category.toLowerCase()} <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </article>
   );

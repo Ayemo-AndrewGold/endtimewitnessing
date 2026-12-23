@@ -1,5 +1,8 @@
 import { Suspense } from "react";
-import { IssueNote } from "@/components/issue-note";
+import Link from "next/link";
+import { FeaturedReflectionLink } from "@/components/featured-reflection-link";
+import { HeroCarousel } from "@/components/hero-carousel";
+import { ReaderHelp } from "@/components/reader-help";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TractCollection } from "@/components/tract-collection";
@@ -8,21 +11,24 @@ export default function Home() {
   return (
     <>
       <SiteHeader />
-      <main className="home-content" id="latest">
+      <main className="home-content figma-home-content">
         <section className="welcome" aria-labelledby="welcome-title">
           <div className="welcome-copy">
-            <p className="eyebrow">EndtimeWitness · Tracts &amp; reflections</p>
             <h1 id="welcome-title">
-              Words worth
-              <br />
-              sitting with.
+              <span className="welcome-heading-line">Read deeply.</span>
+              <em className="welcome-heading-em">Live faithfully.</em>
             </h1>
             <p className="welcome-description">
-              Thoughtful tracts and short writeups for a steady walk of faith.
-              Read slowly, explore by topic, and pass encouragement along.
+              Biblical tracts and reflections for those seeking to understand Scripture and live it out with hope.
             </p>
+            <div className="welcome-actions">
+              <Link className="welcome-primary-action" href="/writings">
+                Explore writings <span aria-hidden="true">→</span>
+              </Link>
+              <FeaturedReflectionLink />
+            </div>
           </div>
-          <IssueNote />
+          <HeroCarousel />
         </section>
 
         <Suspense
@@ -34,10 +40,11 @@ export default function Home() {
             </section>
           }
         >
-          <TractCollection />
+          <TractCollection variant="home" />
         </Suspense>
       </main>
       <SiteFooter />
+      <ReaderHelp floating />
     </>
   );
 }

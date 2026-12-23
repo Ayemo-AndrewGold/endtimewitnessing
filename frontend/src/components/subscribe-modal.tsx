@@ -3,9 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/api";
 
-export function SubscribeModal({ onClose }: { onClose: () => void }) {
+export function SubscribeModal({
+  onClose,
+  initialEmail = "",
+}: {
+  onClose: () => void;
+  initialEmail?: string;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,8 +84,12 @@ export function SubscribeModal({ onClose }: { onClose: () => void }) {
         <div className="share-modal-heading">
           <div>
             <p className="modal-eyebrow">EndtimeWitness by email</p>
-            <h2 id="subscribe-modal-title">Receive new tracts</h2>
-            <p>Get new writeups delivered quietly to your inbox when published.</p>
+            <h2 id="subscribe-modal-title">
+              {successMessage ? "Thanks for subscribing" : "Receive new tracts"}
+            </h2>
+            {!successMessage && (
+              <p>Get new writeups delivered quietly to your inbox when published.</p>
+            )}
           </div>
           <button
             aria-label="Close subscribe dialog"
@@ -96,7 +106,6 @@ export function SubscribeModal({ onClose }: { onClose: () => void }) {
             <div className="subscribe-success-icon" aria-hidden="true">
               ✓
             </div>
-            <p className="subscribe-success-title">You’re on the list</p>
             <p className="subscribe-success-copy">{successMessage}</p>
             <button
               className="subscribe-submit-button"

@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArticleInteractions } from "@/components/article-interactions";
+import { ReaderFeedback } from "@/components/reader-feedback";
 import { ReadingProgress } from "@/components/reading-progress";
 import { TractBody } from "@/components/tract-body";
-import { TractCard } from "@/components/tract-card";
 import { resolveMediaUrl } from "@/lib/api";
 import {
   type TractDetail,
@@ -69,12 +68,7 @@ export function TractReader({ slug }: { slug: string }) {
 
   if (loading) {
     return (
-      <main className="reading-shell" aria-busy="true">
-        <div className="reading-back-row">
-          <Link className="reading-back-link" href="/">
-            <span aria-hidden="true">←</span> All tracts
-          </Link>
-        </div>
+      <main className="reading-shell design-reading-shell" aria-busy="true">
         <div className="article-skeleton">
           <div className="skeleton-block skeleton-meta" />
           <div className="skeleton-block skeleton-article-title" />
@@ -90,12 +84,8 @@ export function TractReader({ slug }: { slug: string }) {
       <main className="reading-shell">
         <div className="tract-empty-state">
           <p className="tract-empty-title">Tract not found</p>
-          <p className="tract-empty-copy">
-            This writeup may have been moved or is still being prepared.
-          </p>
-          <Link className="empty-reset-button" href="/">
-            Back to all tracts
-          </Link>
+          <p className="tract-empty-copy">This writeup may have been moved or is still being prepared.</p>
+          <Link className="empty-reset-button" href="/">Back to all tracts</Link>
         </div>
       </main>
     );
@@ -107,9 +97,7 @@ export function TractReader({ slug }: { slug: string }) {
         <div className="tract-empty-state" role="alert">
           <p className="tract-empty-title">Unable to open tract</p>
           <p className="tract-empty-copy">{error || "Something went wrong."}</p>
-          <Link className="empty-reset-button" href="/">
-            Back to all tracts
-          </Link>
+          <Link className="empty-reset-button" href="/">Back to all tracts</Link>
         </div>
       </main>
     );
@@ -117,101 +105,68 @@ export function TractReader({ slug }: { slug: string }) {
 
   const imageUrl = resolveMediaUrl(tract.cover_image);
   const suggested = tract.suggested ?? [];
+  const related = suggested[0];
+  const articleCategory = tract.tags.some((tag) => /scripture|bible|biblical/i.test(tag))
+    ? "Biblical tract"
+    : "Reflection";
 
   return (
     <>
       <ReadingProgress />
-      <main className="reading-shell">
+      <main className="reading-shell design-reading-shell">
         <div className="reading-back-row">
-          <Link className="reading-back-link" href="/">
-            <span aria-hidden="true">←</span> All tracts
-          </Link>
+          {/* <Link className="reading-back-link" href="/">
+            <span aria-hidden="true">←</span> Reading library
+          </Link> */}
         </div>
 
-        <article>
-          <header className="article-header">
-            <div className="article-meta-bar">
-              <span>{formatReadTime(tract.reading_minutes)}</span>
-              <span aria-hidden="true">·</span>
-              <span className="article-view-count">
-                <svg
-                  aria-hidden="true"
-                  fill="none"
-                  height="13"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.75"
-                  viewBox="0 0 24 24"
-                  width="13"
-                >
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-                {formatViewCount(tract.views)}
-              </span>
-            </div>
-
-            <h1 className="article-title">{tract.title}</h1>
-            <p className="article-dek">{tract.excerpt}</p>
-
-            {tract.tags.length > 0 && (
-              <div className="article-tags" aria-label="Topics">
-                {tract.tags.map((tag) => (
-                  <Link
-                    className="tag-pill tag-pill-article"
-                    href={`/?tag=${encodeURIComponent(tag)}#latest`}
-                    key={tag}
-                    title={`Filter tracts by #${tag}`}
-                  >
-                    #{tag}
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            <div className="article-byline-row">
-              <div className="article-byline">
-                <p className="article-author">
-                  {tract.author}&nbsp; · &nbsp;{formatTractDate(tract.date)}
-                </p>
-                <p className="publication-detail">Published in EndtimeWitness</p>
-              </div>
-              <ArticleInteractions slug={tract.slug} title={tract.title} />
+        <article className="design-reading-article">
+          <header className="design-reading-heading">
+            <p className="design-reading-meta">
+              <span>{articleCategory}</span>
+              <span className="design-reading-time">· &nbsp;{formatReadTime(tract.reading_minutes)}</span>
+            </p>
+            <h1>{tract.title}</h1>
+            <p className="design-reading-summary">{tract.excerpt}</p>
+            <div className="design-reading-publication">
+              <span className="design-calendar-mark" aria-hidden="true">▦</span>
+              <span>Published {formatTractDate(tract.date)}</span>
+              <span className="design-meta-dot" aria-hidden="true" />
+              <svg aria-hidden="true" fill="none" height="15" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24" width="15">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span>{formatViewCount(tract.views)}</span>
             </div>
           </header>
 
           {imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              alt={tract.cover_image_alt || tract.title}
-              className="article-feature-image"
-              src={imageUrl}
-            />
+            <img alt={tract.cover_image_alt || tract.title} className="design-reading-image" src={imageUrl} />
           )}
 
-          <TractBody blocks={tract.blocks} closingNote={tract.closing_note} />
+          <div className="design-reading-copy">
+            <TractBody blocks={tract.blocks} closingNote={tract.closing_note} />
+            <ReaderFeedback />
+          </div>
         </article>
 
-        {suggested.length > 0 && (
-          <section
-            aria-labelledby="continue-reading-title"
-            className="continue-reading"
-          >
-            <div className="continue-reading-header">
-              <div>
-                <p className="eyebrow continue-eyebrow">Continue reading</p>
-                <h2 id="continue-reading-title">More tracts to sit with</h2>
-              </div>
-              <Link className="continue-all-link" href="/#latest">
-                View all <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-            <div className="continue-grid">
-              {suggested.map((item) => (
-                <TractCard key={item.slug} tract={item} />
-              ))}
-            </div>
+        {related && (
+          <section className="design-related-reading" aria-labelledby="design-related-title">
+            <h2 id="design-related-title">Related reading</h2>
+            <Link className="design-related-card" href={`/tracts/${related.slug}`}>
+              {resolveMediaUrl(related.cover_image) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img alt="" className="design-related-image" src={resolveMediaUrl(related.cover_image) || ""} />
+              ) : (
+                <span className="design-related-image design-related-image-empty" aria-hidden="true" />
+              )}
+              <span className="design-related-copy">
+                <span className="design-related-meta">Reflection <span>· &nbsp;{formatReadTime(related.reading_minutes)}</span></span>
+                <span className="design-related-title">{related.title}</span>
+              </span>
+              <span className="design-related-next">Read next <span aria-hidden="true">→</span></span>
+            </Link>
           </section>
         )}
       </main>

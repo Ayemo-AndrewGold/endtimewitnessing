@@ -1,20 +1,27 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TractCard } from "@/components/tract-card";
 import {
-  type TagCount,
   type TractSummary,
-  fetchPublicTags,
   fetchPublicTracts,
   normalizeTagInput,
 } from "@/lib/tracts";
 
-const PAGE_SIZE = 6;
+type WritingFilter = "all" | "reflection" | "biblical-tract";
 
-export function TractCollection() {
+function categoryFor(tract: TractSummary): Exclude<WritingFilter, "all"> {
+  const tags = tract.tags.map((tag) => tag.toLowerCase());
+  return tags.some((tag) => /scripture|bible|biblical/.test(tag))
+    ? "biblical-tract"
+    : "reflection";
+}
+
+export function TractCollection({ variant = "home" }: { variant?: "home" | "archive" }) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const initialParam = useMemo(() => {
@@ -28,7 +35,7 @@ export function TractCollection() {
 
   const [query, setQuery] = useState(initialParam);
   const [tracts, setTracts] = useState<TractSummary[]>([]);
-  const [tags, setTags] = useState<TagCount[]>([]);
+  const [writingFilter, setWritingFilter] = useState<WritingFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -38,20 +45,6 @@ export function TractCollection() {
     setQuery(initialParam);
     setPage(1);
   }, [initialParam]);
-
-  useEffect(() => {
-    let active = true;
-    fetchPublicTags()
-      .then((data) => {
-        if (active) setTags(data);
-      })
-      .catch(() => {
-        /* non-blocking */
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -88,87 +81,73 @@ export function TractCollection() {
     };
   }, [query]);
 
-  const activeTag = useMemo(() => {
-    const trimmed = query.trim();
-    if (/^#[a-z0-9-]+$/i.test(trimmed)) {
-      return normalizeTagInput(trimmed);
-    }
-    return null;
-  }, [query]);
-
   function updateSearch(nextValue: string) {
     setQuery(nextValue);
+    setWritingFilter("all");
     const trimmed = nextValue.trim();
     if (!trimmed) {
-      router.replace("/", { scroll: false });
+      router.replace(pathname, { scroll: false });
       return;
     }
     if (/^#[a-z0-9-]+$/i.test(trimmed)) {
-      router.replace(`/?tag=${encodeURIComponent(normalizeTagInput(trimmed))}`, {
+      router.replace(`${pathname}?tag=${encodeURIComponent(normalizeTagInput(trimmed))}#latest`, {
         scroll: false,
       });
       return;
     }
-    router.replace(`/?q=${encodeURIComponent(trimmed)}`, { scroll: false });
+    router.replace(`${pathname}?q=${encodeURIComponent(trimmed)}#latest`, { scroll: false });
   }
 
-  function handleTagSelect(tag: string) {
-    const normalized = normalizeTagInput(tag);
-    if (!normalized) return;
-    if (activeTag === normalized) {
-      updateSearch("");
-    } else {
-      updateSearch(`#${normalized}`);
-    }
-  }
-
-  const totalPages = Math.max(1, Math.ceil(tracts.length / PAGE_SIZE));
+  const matchingTracts = writingFilter === "all"
+    ? tracts
+    : tracts.filter((tract) => categoryFor(tract) === writingFilter);
+  const categoryCounts = {
+    reflection: tracts.filter((tract) => categoryFor(tract) === "reflection").length,
+    "biblical-tract": tracts.filter((tract) => categoryFor(tract) === "biblical-tract").length,
+  };
+  const pageSize = variant === "archive" ? 10 : 3;
+  const totalPages = Math.max(1, Math.ceil(matchingTracts.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const visibleTracts = tracts.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE,
+  const shownCount = variant === "home" ? Math.min(3, matchingTracts.length) : matchingTracts.length;
+  const visibleTracts = matchingTracts.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
   );
 
   return (
-    <section className="latest-section" aria-labelledby="latest-title">
-      <div className="section-heading">
-        <div>
-          <h2 id="latest-title">
-            {activeTag ? `Tracts tagged #${activeTag}` : "Latest tracts"}
-          </h2>
-          {query.trim() && !loading && (
-            <p className="search-result-count">
-              {tracts.length} {tracts.length === 1 ? "writeup" : "writeups"} found
-            </p>
-          )}
-        </div>
-        <p className="sort-label">Newest first&nbsp; ↗</p>
-      </div>
-
-      {tags.length > 0 && (
-        <div className="search-toolbar">
-          <div className="tag-filter-bar" aria-label="Filter by tag">
-            <button
-              className={`tag-filter-chip${!query.trim() ? " is-active" : ""}`}
-              onClick={() => updateSearch("")}
-              type="button"
-            >
-              All
-            </button>
-            {tags.map(({ tag, count }) => (
-              <button
-                className={`tag-filter-chip${activeTag === tag ? " is-active" : ""}`}
-                key={tag}
-                onClick={() => handleTagSelect(tag)}
-                type="button"
-              >
-                #{tag}
-                <span className="tag-filter-count">{count}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+    <section className={`latest-section figma-library${variant === "archive" ? " figma-library-archive" : ""}`} aria-label={variant === "home" ? "Reading library" : "Writings"} id="latest">
+      {variant === "home" && (
+        <header className="figma-library-intro">
+          <p className="eyebrow">The reading library</p>
+          <h2 id="latest-title">A place to go deeper</h2>
+          <p>Take your time with a reflection, or explore what Scripture teaches through a biblical tract.</p>
+        </header>
       )}
+
+      {variant === "archive" && (
+        <label className="figma-writing-search">
+          <span aria-hidden="true">⌕</span>
+          <input aria-label="Search writings" onChange={(event) => updateSearch(event.target.value)} placeholder="Search writings…" type="search" value={query.replace(/^#/, "")} />
+        </label>
+      )}
+
+      <div className="figma-library-controls">
+        <div className="tag-filter-bar" aria-label="Filter by topic">
+            <button className={`tag-filter-chip${writingFilter === "all" ? " is-active" : ""}`} onClick={() => setWritingFilter("all")} type="button">
+              All writings
+            </button>
+            <button className={`tag-filter-chip${writingFilter === "reflection" ? " is-active" : ""}`} onClick={() => setWritingFilter("reflection")} type="button">
+              Reflections <span className="tag-filter-count">{categoryCounts.reflection}</span>
+            </button>
+            <button className={`tag-filter-chip${writingFilter === "biblical-tract" ? " is-active" : ""}`} onClick={() => setWritingFilter("biblical-tract")} type="button">
+              Biblical tracts <span className="tag-filter-count">{categoryCounts["biblical-tract"]}</span>
+            </button>
+        </div>
+        <div className="figma-library-status">
+          <span>Showing {shownCount} {shownCount === 1 ? "writing" : "writings"}</span>
+          <span className="figma-sort-pill">Newest first</span>
+        </div>
+      </div>
 
       {error ? (
         <div className="tract-empty-state" role="alert">
@@ -206,18 +185,18 @@ export function TractCollection() {
         </div>
       ) : (
         <>
-          <div className="tract-grid">
+          <div className="tract-grid figma-tract-grid">
             {visibleTracts.map((tract) => (
               <TractCard
                 key={tract.slug}
-                onTagClick={handleTagSelect}
                 tract={tract}
               />
             ))}
           </div>
 
-          {totalPages > 1 && (
+          {variant === "archive" && (
             <nav className="pagination" aria-label="Tract pages">
+              <span className="pagination-page-size">10 per page</span>
               <button
                 className="pagination-wide"
                 disabled={safePage <= 1}
@@ -252,6 +231,11 @@ export function TractCollection() {
             </nav>
           )}
         </>
+      )}
+      {variant === "home" && (
+        <Link className="figma-view-all" href="/writings">
+          View all writings <span aria-hidden="true">→</span>
+        </Link>
       )}
     </section>
   );
