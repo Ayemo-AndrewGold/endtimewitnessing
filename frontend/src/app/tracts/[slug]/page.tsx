@@ -84,7 +84,6 @@ export default function TractPage({
         <Link className="article-site-wordmark" href="/" aria-label="EndtimeWitness home">
           <Image alt="EndtimeWitness" height={42} src="/images/brand-horizontal-color.png" width={180} />
         </Link>
-        <ReaderHelp />
       </header>
       <Suspense
         fallback={
@@ -100,6 +99,7 @@ export default function TractPage({
         <TractReaderShell params={params} />
       </Suspense>
       <SiteFooter />
+      <ReaderHelp floating />
     </>
   );
 }
