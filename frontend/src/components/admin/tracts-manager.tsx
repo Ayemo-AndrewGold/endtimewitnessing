@@ -1,11 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { KeyGate, useAdminKey } from "@/components/admin/admin-key";
 import { TractCanvas } from "@/components/admin/tract-canvas";
+import { AdminOverview } from "@/components/admin/admin-overview";
 import { TractBody } from "@/components/tract-body";
 import { API_BASE_URL, resolveMediaUrl } from "@/lib/api";
+import { plainRichText } from "@/lib/rich-text";
 import {
   type SubscriberItem,
   type TractBlock,
@@ -35,8 +38,16 @@ type DraftEntry = {
   views?: number;
 };
 
-type AdminSection = "tracts" | "subscribers";
+type AdminSection = "overview" | "tracts" | "subscribers";
 type FilterTab = "all" | "published" | "draft";
+
+function AdminNavIcon({ section }: { section: AdminSection }) {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    {section === "overview" ? <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></> :
+      section === "tracts" ? <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 12h7M9 16h7" /></> :
+      <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>}
+  </svg>;
+}
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -57,7 +68,7 @@ function autoExcerpt(blocks: TractBlock[]): string {
     blocks.find((b) => b.type === "paragraph" && b.text.trim())?.text ??
     blocks.find((b) => b.text.trim())?.text ??
     "";
-  const clean = source.replace(/\s+/g, " ").trim();
+  const clean = plainRichText(source).replace(/\s+/g, " ").trim();
   if (clean.length <= 200) return clean;
   const cut = clean.slice(0, 200).replace(/\s+\S*$/, "");
   return `${cut}…`;
@@ -104,10 +115,12 @@ function toDraftEntry(item: TractDetail): DraftEntry {
 
 export function TractsManager() {
   const { key, ready, setKey } = useAdminKey();
-  const [section, setSection] = useState<AdminSection>("tracts");
+  const [section, setSection] = useState<AdminSection>("overview");
   const [filter, setFilter] = useState<FilterTab>("all");
   const [tracts, setTracts] = useState<TractDetail[]>([]);
+  const [tractsAvailable, setTractsAvailable] = useState(false);
   const [subscribers, setSubscribers] = useState<SubscriberItem[]>([]);
+  const [subscribersAvailable, setSubscribersAvailable] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
@@ -118,15 +131,18 @@ export function TractsManager() {
   const [editing, setEditing] = useState<DraftEntry | null>(null);
   const [slugLocked, setSlugLocked] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
+  const [editorFont, setEditorFont] = useState('"Newsreader", Georgia, serif');
   const [tagDraft, setTagDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
   const loadData = useCallback(async (adminKey: string) => {
     setLoading(true);
+    setTractsAvailable(false);
+    setSubscribersAvailable(false);
     setAuthError(null);
     try {
-      const [tractsRes, subsRes] = await Promise.all([
+      const [tractsResult, subsResult] = await Promise.allSettled([
         fetch(`${API_BASE_URL}/tracts/admin`, {
           headers: { "X-API-Key": adminKey },
           cache: "no-store",
@@ -136,6 +152,10 @@ export function TractsManager() {
           cache: "no-store",
         }),
       ]);
+
+      if (tractsResult.status === "rejected") throw new Error("Could not reach the tract API.");
+      const tractsRes = tractsResult.value;
+      const subsRes = subsResult.status === "fulfilled" ? subsResult.value : null;
 
       if (tractsRes.status === 401 || tractsRes.status === 403) {
         setAuthError("Admin session expired or key is invalid.");
@@ -149,10 +169,14 @@ export function TractsManager() {
 
       const tractsData: TractDetail[] = await tractsRes.json();
       setTracts(tractsData);
+      setTractsAvailable(true);
 
-      if (subsRes.ok) {
+      if (subsRes?.ok) {
         const subsData: SubscriberItem[] = await subsRes.json();
         setSubscribers(subsData);
+        setSubscribersAvailable(true);
+      } else {
+        setBanner({ type: "error", text: "Could not load subscribers. Refresh to try again." });
       }
     } catch (err) {
       setBanner({
@@ -188,6 +212,7 @@ export function TractsManager() {
   }
 
   function startNew() {
+    setSection("tracts");
     setBanner(null);
     setPreviewMode(false);
     setTagDraft("");
@@ -196,6 +221,7 @@ export function TractsManager() {
   }
 
   function startEdit(item: TractDetail) {
+    setSection("tracts");
     setBanner(null);
     setPreviewMode(false);
     setTagDraft("");
@@ -256,6 +282,20 @@ export function TractsManager() {
     }
   }
 
+  async function uploadInlineImage(file: File): Promise<string> {
+    if (!key) throw new Error("Sign in before uploading an image.");
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`${API_BASE_URL}/tracts/admin/upload-image`, {
+      method: "POST",
+      headers: { "X-API-Key": key },
+      body: formData,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || typeof data?.url !== "string") throw new Error(data?.detail || "Image upload failed.");
+    return data.url;
+  }
+
   async function handleSave(targetStatus?: "draft" | "published") {
     if (!editing || !key || saving) return;
     setBanner(null);
@@ -263,6 +303,11 @@ export function TractsManager() {
     const cleanedBlocks = editing.blocks
       .map((b) => ({ type: b.type, text: b.text.trim() }))
       .filter((b) => b.text.length > 0);
+
+    if (cleanedBlocks.some((block) => block.text.length > 20000)) {
+      setBanner({ type: "error", text: "A formatted block is too long. Split it into smaller paragraphs before saving." });
+      return;
+    }
 
     if (!editing.title.trim()) {
       setBanner({ type: "error", text: "Please enter a title." });
@@ -377,37 +422,11 @@ export function TractsManager() {
     <div className="admin-shell">
       <header className="admin-topbar">
         <div className="admin-topbar-left">
-          <Link className="wordmark wordmark-sm" href="/">
-            <span className="wordmark-mark" aria-hidden="true">
-              •
-            </span>
-            <span>EndtimeWitness</span>
+          <Link aria-label="EndtimeWitness home" className="admin-brand-link" href="/">
+            <Image alt="EndtimeWitness" height={42} src="/images/brand-horizontal-color.png" width={180} />
           </Link>
           <span className="admin-badge">Admin</span>
         </div>
-
-        <nav className="admin-nav" aria-label="Admin sections">
-          <button
-            className={`admin-nav-tab${section === "tracts" ? " is-active" : ""}`}
-            onClick={() => {
-              setSection("tracts");
-              setEditing(null);
-            }}
-            type="button"
-          >
-            Tracts ({tracts.length})
-          </button>
-          <button
-            className={`admin-nav-tab${section === "subscribers" ? " is-active" : ""}`}
-            onClick={() => {
-              setSection("subscribers");
-              setEditing(null);
-            }}
-            type="button"
-          >
-            Subscribers ({subscribers.length})
-          </button>
-        </nav>
 
         <div className="admin-topbar-right">
           <Link className="admin-ghost-btn" href="/">
@@ -423,6 +442,19 @@ export function TractsManager() {
         </div>
       </header>
 
+      <div className="admin-workspace">
+      <aside className="admin-sidebar">
+        <p className="admin-sidebar-label">Workspace</p>
+        <nav aria-label="Admin sections">
+          {([["overview", "Overview"], ["tracts", "Tracts"], ["subscribers", "Subscribers"]] as const).map(([id, title]) => (
+            <button key={id} type="button" className={`admin-side-link${section === id ? " is-active" : ""}`}
+              aria-current={section === id ? "page" : undefined}
+              onClick={() => { setSection(id); setEditing(null); setBanner(null); }}>
+              <AdminNavIcon section={id} />{title}
+            </button>
+          ))}
+        </nav>
+      </aside>
       <main className="admin-main">
         {banner && (
           <div
@@ -441,7 +473,11 @@ export function TractsManager() {
           </div>
         )}
 
-        {section === "subscribers" ? (
+        {section === "overview" ? (
+          <AdminOverview tracts={tracts} tractsAvailable={tractsAvailable} subscribers={subscribers} subscribersAvailable={subscribersAvailable}
+            loading={loading} onNavigate={(next) => { setSection(next); setEditing(null); }}
+            onNew={startNew} onRefresh={() => loadData(key)} />
+        ) : section === "subscribers" ? (
           <section className="admin-panel">
             <div className="admin-panel-header">
               <div>
@@ -459,7 +495,9 @@ export function TractsManager() {
               </button>
             </div>
 
-            {subscribers.length === 0 ? (
+            {!subscribersAvailable ? (
+              <p className="overview-empty">{loading ? "Loading subscribers…" : "Subscriber data is unavailable. Refresh to try again."}</p>
+            ) : subscribers.length === 0 ? (
               <div className="tract-empty-state">
                 <p className="tract-empty-title">No subscribers yet</p>
                 <p className="tract-empty-copy">
@@ -547,7 +585,7 @@ export function TractsManager() {
             </div>
 
             {previewMode ? (
-              <div className="admin-preview-card">
+              <div className="admin-preview-card" style={{ fontFamily: editorFont }}>
                 <div className="article-meta-bar">
                   <span>
                     {formatReadTime(
@@ -635,6 +673,9 @@ export function TractsManager() {
 
                   <TractCanvas
                     blocks={editing.blocks}
+                    onUploadImage={uploadInlineImage}
+                    fontFamily={editorFont}
+                    onFontChange={setEditorFont}
                     onChange={(nextBlocks) =>
                       setEditing({ ...editing, blocks: nextBlocks })
                     }
@@ -935,6 +976,7 @@ export function TractsManager() {
           </section>
         )}
       </main>
+      </div>
     </div>
   );
 }

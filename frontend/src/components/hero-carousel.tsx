@@ -64,10 +64,10 @@ export function HeroCarousel() {
           aria-hidden={index !== activeSlide}
         />
       ))}
-      <div className="welcome-scripture-inset">
+      <div className="welcome-scripture-inset hero-verse">
         <p className="welcome-scripture-label">Verse for the journey</p>
-        <p>“Thy word is a lamp unto my feet.”</p>
-        <span>Psalm 119:105&nbsp; · &nbsp;KJV</span>
+        <blockquote className="hero-verse-text">“And this gospel of the kingdom shall be preached in all the world for a witness unto all nations; and then shall the end come”</blockquote>
+        <span>Matthew 24:14&nbsp; · &nbsp;KJV</span>
       </div>
       <div className="hero-carousel-controls" aria-label="Carousel controls">
         <div className="hero-carousel-dots" aria-label="Choose a slide">

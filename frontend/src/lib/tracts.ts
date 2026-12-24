@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/api";
+import { plainRichText } from "@/lib/rich-text";
 
 export type BlockType = "paragraph" | "heading" | "quote" | "list-item";
 
@@ -69,7 +70,7 @@ export function formatViewCount(views: number): string {
 
 export function computeReadingMinutesFromBlocks(blocks: TractBlock[]): number {
   const words = blocks.reduce((total, block) => {
-    const trimmed = block.text.trim();
+    const trimmed = plainRichText(block.text).trim();
     return total + (trimmed ? trimmed.split(/\s+/).length : 0);
   }, 0);
   return Math.max(1, Math.ceil(words / 200));
@@ -77,7 +78,7 @@ export function computeReadingMinutesFromBlocks(blocks: TractBlock[]): number {
 
 export function countWords(blocks: TractBlock[]): number {
   return blocks.reduce((total, block) => {
-    const trimmed = block.text.trim();
+    const trimmed = plainRichText(block.text).trim();
     return total + (trimmed ? trimmed.split(/\s+/).length : 0);
   }, 0);
 }

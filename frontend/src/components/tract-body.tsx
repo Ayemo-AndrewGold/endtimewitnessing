@@ -1,4 +1,6 @@
 import type { TractBlock } from "@/lib/tracts";
+import { readRichText } from "@/lib/rich-text";
+import { RichInline, RichMedia } from "@/components/rich-content";
 
 export function TractBody({
   blocks,
@@ -13,39 +15,53 @@ export function TractBody({
   for (let i = 0; i < blocks.length; i += 1) {
     const block = blocks[i];
     if (!block?.text?.trim()) continue;
+    const doc = readRichText(block.text);
+    const align = ["left", "center", "right", "justify"].includes(doc.align || "") ? doc.align : undefined;
+    if (doc.media) {
+      elements.push(<RichMedia key={`media-${i}`} media={doc.media} />);
+      continue;
+    }
+    if (doc.divider) {
+      elements.push(<hr key={`divider-${i}`} />);
+      continue;
+    }
 
     if (block.type === "list-item") {
-      const items: string[] = [];
-      while (i < blocks.length && blocks[i].type === "list-item") {
-        if (blocks[i].text.trim()) items.push(blocks[i].text.trim());
+      const items: ReturnType<typeof readRichText>[] = [];
+      const numbered = !!doc.numbered;
+      while (i < blocks.length && blocks[i].type === "list-item" && !!readRichText(blocks[i].text).numbered === numbered) {
+        if (blocks[i].text.trim()) items.push(readRichText(blocks[i].text));
         i += 1;
       }
       i -= 1;
+      const List = numbered ? "ol" : "ul";
       elements.push(
-        <ul className="article-list" key={`list-${i}`}>
-          {items.map((text, idx) => (
-            <li key={`${i}-${idx}`}>{text}</li>
+        <List className="article-list" key={`list-${i}`}>
+          {items.map((item, idx) => (
+            <li key={`${i}-${idx}`}><RichInline runs={item.runs} /></li>
           ))}
-        </ul>,
+        </List>,
       );
       continue;
     }
 
     if (block.type === "heading") {
-      elements.push(<h2 key={`h-${i}`}>{block.text}</h2>);
+      const level = doc.headingLevel && [1, 2, 3, 4, 5, 6].includes(doc.headingLevel) ? doc.headingLevel : 2;
+      const Heading = `h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+      elements.push(<Heading key={`h-${i}`} style={{ textAlign: align }}><RichInline runs={doc.runs} /></Heading>);
       continue;
     }
 
     if (block.type === "quote") {
-      elements.push(<blockquote key={`q-${i}`}>{block.text}</blockquote>);
+      elements.push(<blockquote className={doc.quoteStyle === "pull" ? "article-pull-quote" : doc.quoteStyle === "callout" ? "article-callout" : undefined} key={`q-${i}`} style={{ textAlign: align }}><RichInline runs={doc.runs} /></blockquote>);
       continue;
     }
 
     const isOpening = !firstParagraphRendered;
     firstParagraphRendered = true;
     elements.push(
-      <p className={isOpening ? "article-opening" : undefined} key={`p-${i}`}>
-        {block.text}
+      <p className={doc.button ? "article-link-button" : isOpening ? "article-opening" : undefined} key={`p-${i}`} style={{ textAlign: align }}>
+        <RichInline runs={doc.runs} />
       </p>,
     );
   }

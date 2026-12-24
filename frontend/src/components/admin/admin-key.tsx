@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { API_BASE_URL } from "@/lib/api";
@@ -88,7 +89,10 @@ export function KeyGate({
   return (
     <main className="admin-gate-shell">
       <div className="admin-gate-card">
-        <p className="eyebrow">EndtimeWitness · Admin</p>
+        <div className="admin-gate-brand">
+          <Image alt="EndtimeWitness" height={47} src="/images/brand-horizontal-color.png" width={200} />
+          <span>Administration</span>
+        </div>
         <h1 className="admin-gate-title">Sign in to publish</h1>
         <p className="admin-gate-copy">
           Enter your admin key to write, edit, and publish tracts or view email
@@ -101,14 +105,17 @@ export function KeyGate({
             <div className="admin-password-wrap">
               <input
                 autoFocus
+                autoComplete="current-password"
                 className="admin-input"
                 disabled={checking}
+                id="admin-key"
                 onChange={(event) => setValue(event.target.value)}
                 placeholder="Enter admin key"
                 type={reveal ? "text" : "password"}
                 value={value}
               />
               <button
+                aria-label={reveal ? "Hide admin key" : "Show admin key"}
                 className="admin-reveal-btn"
                 onClick={() => setReveal((current) => !current)}
                 type="button"

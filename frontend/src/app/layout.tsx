@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
-import { Inter, Lora } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-inter",
   display: "swap",
 });
 
-const playfair = Lora({
-  subsets: ["latin"],
+const playfair = localFont({
+  src: [
+    { path: "./fonts/lora-latin.woff2", weight: "400 700", style: "normal" },
+    { path: "./fonts/lora-italic-latin.woff2", weight: "400 700", style: "italic" },
+  ],
   variable: "--font-playfair",
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 
