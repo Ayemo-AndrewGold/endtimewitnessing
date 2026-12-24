@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { MediaImage } from "@/components/media-image";
 import { resolveMediaUrl } from "@/lib/api";
 import {
   type TractSummary,
@@ -17,8 +18,9 @@ function categoryFor(tract: TractSummary) {
     : "Reflection";
 }
 
-export function TractCard({ tract }: {
+export function TractCard({ tract, eager = false }: {
   tract: TractSummary;
+  eager?: boolean;
 }) {
   const imageUrl = resolveMediaUrl(tract.cover_image);
   const href = `/tracts/${tract.slug}`;
@@ -29,8 +31,7 @@ export function TractCard({ tract }: {
       {imageUrl ? (
         <Link className="tract-image-link" href={href} aria-label={`Read ${tract.title}`}>
           <div className="tract-image-wrap">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="tract-image" src={imageUrl} alt={tract.cover_image_alt || tract.title} loading="lazy" />
+            <MediaImage className="tract-image" src={imageUrl} alt={tract.cover_image_alt || tract.title} sizes="(max-width: 680px) 100vw, (max-width: 960px) 50vw, 33vw" loading={eager ? "eager" : "lazy"} />
           </div>
         </Link>
       ) : (

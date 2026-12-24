@@ -27,13 +27,14 @@ const slides = [
 ];
 
 export function HeroCarousel() {
-  const [activeSlide, setActiveSlide] = useState(0);
+  const [slideState, setSlideState] = useState({ current: 0, previous: 0 });
+  const activeSlide = slideState.current;
   const [interactionPaused, setInteractionPaused] = useState(false);
 
   useEffect(() => {
     if (interactionPaused) return;
     const timer = window.setInterval(() => {
-      setActiveSlide((current) => (current + 1) % slides.length);
+      setSlideState(({ current }) => ({ current: (current + 1) % slides.length, previous: current }));
     }, 4000);
     return () => window.clearInterval(timer);
   }, [interactionPaused]);
@@ -51,7 +52,7 @@ export function HeroCarousel() {
       aria-label="Featured faith and reflection images"
       aria-roledescription="carousel"
     >
-      {slides.map((slide, index) => (
+      {slides.map((slide, index) => (index === activeSlide || index === slideState.previous || index === (activeSlide + 1) % slides.length) && (
         <Image
           key={slide.src}
           alt={slide.alt}
@@ -60,7 +61,7 @@ export function HeroCarousel() {
           priority={index === 0}
           sizes="(max-width: 760px) 100vw, 55vw"
           src={slide.src}
-          unoptimized
+          unoptimized={slide.src.startsWith("https://")}
           aria-hidden={index !== activeSlide}
         />
       ))}
@@ -77,7 +78,7 @@ export function HeroCarousel() {
               aria-label={`Show image ${index + 1} of ${slides.length}`}
               aria-current={index === activeSlide ? "true" : undefined}
               className={index === activeSlide ? "is-active" : ""}
-              onClick={() => setActiveSlide(index)}
+              onClick={() => setSlideState(({ current }) => ({ current: index, previous: current }))}
               type="button"
             />
           ))}

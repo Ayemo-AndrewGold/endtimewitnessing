@@ -3352,3 +3352,21 @@ body { max-width: 100%; overflow-x: clip; }
   .hero-carousel .hero-verse > span { margin-top: 6px; font-size: 10px; }
   .hero-carousel .hero-carousel-controls { display: none; }
 }
+
+/* Fallback for unavailable article images */
+.media-image-unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: linear-gradient(135deg, #f2ede3, #e3eadf);
+  color: #526653;
+  font: 500 12px/1.4 var(--font-inter), Arial, sans-serif;
+  text-align: center;
+}
+.design-related-image.media-image-unavailable { width: 80px; height: 50px; }
+.design-related-image.media-image-unavailable span { display: none; }

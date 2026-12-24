@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TractCard } from "@/components/tract-card";
@@ -19,7 +19,7 @@ function categoryFor(tract: TractSummary): Exclude<WritingFilter, "all"> {
     : "reflection";
 }
 
-export function TractCollection({ variant = "home" }: { variant?: "home" | "archive" }) {
+export function TractCollection({ variant = "home", initialTracts }: { variant?: "home" | "archive"; initialTracts?: TractSummary[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -34,9 +34,10 @@ export function TractCollection({ variant = "home" }: { variant?: "home" | "arch
   }, [searchParams]);
 
   const [query, setQuery] = useState(initialParam);
-  const [tracts, setTracts] = useState<TractSummary[]>([]);
+  const [tracts, setTracts] = useState<TractSummary[]>(initialTracts ?? []);
+  const loadedQuery = useRef<string | null>(initialTracts ? "" : null);
   const [writingFilter, setWritingFilter] = useState<WritingFilter>("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialTracts);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
@@ -47,11 +48,16 @@ export function TractCollection({ variant = "home" }: { variant?: "home" | "arch
   }, [initialParam]);
 
   useEffect(() => {
+    const trimmed = query.trim();
+    if (loadedQuery.current === trimmed) {
+      setLoading(false);
+      setError(null);
+      return;
+    }
     let active = true;
     setLoading(true);
     setError(null);
 
-    const trimmed = query.trim();
     const isExactTagQuery = /^#[a-z0-9-]+$/i.test(trimmed);
     const params = isExactTagQuery
       ? { tag: normalizeTagInput(trimmed) }
@@ -63,6 +69,7 @@ export function TractCollection({ variant = "home" }: { variant?: "home" | "arch
       fetchPublicTracts(params)
         .then((data) => {
           if (!active) return;
+          loadedQuery.current = trimmed;
           setTracts(data);
           setPage(1);
         })
@@ -186,10 +193,11 @@ export function TractCollection({ variant = "home" }: { variant?: "home" | "arch
       ) : (
         <>
           <div className="tract-grid figma-tract-grid">
-            {visibleTracts.map((tract) => (
+            {visibleTracts.map((tract, index) => (
               <TractCard
                 key={tract.slug}
                 tract={tract}
+                eager={index < 3}
               />
             ))}
           </div>

@@ -1,4 +1,5 @@
 import { resolveMediaUrl } from "@/lib/api";
+import { MediaImage } from "@/components/media-image";
 import { safeColor, safeUrl, type RichDocument, type RichRun } from "@/lib/rich-text";
 
 export function RichInline({ runs }: { runs: RichRun[] }) {
@@ -25,8 +26,7 @@ export function RichMedia({ media }: { media: NonNullable<RichDocument["media"]>
   if (!url) return null;
   const src = resolveMediaUrl(url) || url;
   if (media.kind === "image") {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <figure className="article-embedded-media"><img src={src} alt={media.label || "Article image"} />{media.label && <figcaption>{media.label}</figcaption>}</figure>;
+    return <figure className="article-embedded-media"><MediaImage src={src} alt={media.label || "Article image"} sizes="(max-width: 680px) 100vw, 800px" hideOnError />{media.label && <figcaption>{media.label}</figcaption>}</figure>;
   }
   if (media.kind === "audio") return <figure className="article-embedded-media"><audio controls src={src} />{media.label && <figcaption>{media.label}</figcaption>}</figure>;
   if (media.kind === "video") return <figure className="article-embedded-media"><video controls src={src} />{media.label && <figcaption>{media.label}</figcaption>}</figure>;

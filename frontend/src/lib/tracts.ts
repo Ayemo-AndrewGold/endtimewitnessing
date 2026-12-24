@@ -96,13 +96,14 @@ export function normalizeTagInput(raw: string): string {
 export async function fetchPublicTracts(params?: {
   q?: string;
   tag?: string;
-}): Promise<TractSummary[]> {
+}, signal?: AbortSignal): Promise<TractSummary[]> {
   const search = new URLSearchParams();
   if (params?.q?.trim()) search.set("q", params.q.trim());
   if (params?.tag?.trim()) search.set("tag", params.tag.trim());
   const qs = search.toString();
   const res = await fetch(`${API_BASE_URL}/tracts${qs ? `?${qs}` : ""}`, {
     cache: "no-store",
+    signal,
   });
   if (!res.ok) {
     throw new Error(`Could not load tracts (${res.status})`);

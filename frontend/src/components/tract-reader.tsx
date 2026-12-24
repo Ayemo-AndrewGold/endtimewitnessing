@@ -6,6 +6,7 @@ import { ReaderFeedback } from "@/components/reader-feedback";
 import { ReadingProgress } from "@/components/reading-progress";
 import { TractBody } from "@/components/tract-body";
 import { resolveMediaUrl } from "@/lib/api";
+import { MediaImage } from "@/components/media-image";
 import {
   type TractDetail,
   fetchTractBySlug,
@@ -141,8 +142,8 @@ export function TractReader({ slug }: { slug: string }) {
           </header>
 
           {imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img alt={tract.cover_image_alt || tract.title} className="design-reading-image" src={imageUrl} />
+            <MediaImage alt={tract.cover_image_alt || tract.title} className="design-reading-image" src={imageUrl}
+              sizes="(max-width: 680px) 100vw, 850px" loading="eager" hideOnError />
           )}
 
           <div className="design-reading-copy">
@@ -156,8 +157,7 @@ export function TractReader({ slug }: { slug: string }) {
             <h2 id="design-related-title">Related reading</h2>
             <Link className="design-related-card" href={`/tracts/${related.slug}`}>
               {resolveMediaUrl(related.cover_image) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img alt="" className="design-related-image" src={resolveMediaUrl(related.cover_image) || ""} />
+                <MediaImage alt="" className="design-related-image" src={resolveMediaUrl(related.cover_image) || ""} sizes="120px" />
               ) : (
                 <span className="design-related-image design-related-image-empty" aria-hidden="true" />
               )}

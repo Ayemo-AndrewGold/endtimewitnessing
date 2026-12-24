@@ -8,6 +8,7 @@ import { TractCanvas } from "@/components/admin/tract-canvas";
 import { AdminOverview } from "@/components/admin/admin-overview";
 import { TractBody } from "@/components/tract-body";
 import { API_BASE_URL, resolveMediaUrl } from "@/lib/api";
+import { prepareImage } from "@/lib/prepare-image";
 import { plainRichText } from "@/lib/rich-text";
 import {
   type SubscriberItem,
@@ -256,7 +257,7 @@ export function TractsManager() {
     setBanner(null);
     try {
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", await prepareImage(file));
       const res = await fetch(`${API_BASE_URL}/tracts/admin/upload-image`, {
         method: "POST",
         headers: { "X-API-Key": key },
@@ -285,7 +286,7 @@ export function TractsManager() {
   async function uploadInlineImage(file: File): Promise<string> {
     if (!key) throw new Error("Sign in before uploading an image.");
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", await prepareImage(file));
     const res = await fetch(`${API_BASE_URL}/tracts/admin/upload-image`, {
       method: "POST",
       headers: { "X-API-Key": key },
@@ -842,11 +843,12 @@ export function TractsManager() {
                         />
                         <span>
                           {uploadingImage
-                            ? "Uploading…"
-                            : "Upload JPG, PNG, or WebP"}
+                            ? "Preparing image…"
+                            : "Upload image"}
                         </span>
                       </label>
                     )}
+                    {!editing.cover_image && <p className="canvas-hint">JPG, PNG, WebP or AVIF. Images are resized automatically before upload.</p>}
 
                     {editing.cover_image && (
                       <label className="admin-field">

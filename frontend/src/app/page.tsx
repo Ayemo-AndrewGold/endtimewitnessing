@@ -5,7 +5,7 @@ import { HeroCarousel } from "@/components/hero-carousel";
 import { ReaderHelp } from "@/components/reader-help";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { TractCollection } from "@/components/tract-collection";
+import { HomeTractCollection } from "@/components/home-tract-collection";
 
 export default function Home() {
   return (
@@ -25,7 +25,9 @@ export default function Home() {
               <Link className="welcome-primary-action" href="/writings">
                 Explore writings <span aria-hidden="true">→</span>
               </Link>
-              <FeaturedReflectionLink />
+          <Suspense fallback={<Link className="welcome-featured-action" href="/writings">Read the featured reflection</Link>}>
+            <FeaturedReflectionLink />
+          </Suspense>
             </div>
           </div>
           <HeroCarousel />
@@ -40,7 +42,7 @@ export default function Home() {
             </section>
           }
         >
-          <TractCollection variant="home" />
+          <HomeTractCollection />
         </Suspense>
       </main>
       <SiteFooter />

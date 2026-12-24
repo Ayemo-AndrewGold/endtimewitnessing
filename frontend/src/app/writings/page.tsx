@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ReaderHelp } from "@/components/reader-help";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { TractCollection } from "@/components/tract-collection";
+import { HomeTractCollection } from "@/components/home-tract-collection";
 
 export const metadata: Metadata = {
   title: "Writings",
@@ -29,7 +29,7 @@ export default function WritingsPage() {
           <p>Take your time with a reflection, or explore what Scripture teaches through a biblical tract.</p>
         </header>
         <Suspense fallback={<section className="figma-library figma-library-archive" aria-busy="true" />}>
-          <TractCollection variant="archive" />
+          <HomeTractCollection variant="archive" />
         </Suspense>
       </main>
       <SiteFooter />
