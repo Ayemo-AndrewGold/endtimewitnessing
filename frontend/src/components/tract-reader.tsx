@@ -12,7 +12,6 @@ import {
   fetchTractBySlug,
   formatReadTime,
   formatTractDate,
-  formatViewCount,
   recordTractView,
 } from "@/lib/tracts";
 
@@ -132,12 +131,6 @@ export function TractReader({ slug }: { slug: string }) {
             <div className="design-reading-publication">
               <span className="design-calendar-mark" aria-hidden="true">▦</span>
               <span>Published {formatTractDate(tract.date)}</span>
-              <span className="design-meta-dot" aria-hidden="true" />
-              <svg aria-hidden="true" fill="none" height="15" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24" width="15">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              <span>{formatViewCount(tract.views)}</span>
             </div>
           </header>
 

@@ -8,7 +8,6 @@ import {
   type TractSummary,
   formatReadTime,
   formatTractDate,
-  formatViewCount,
 } from "@/lib/tracts";
 
 function categoryFor(tract: TractSummary) {
@@ -56,8 +55,6 @@ export function TractCard({ tract, eager = false }: {
 
         <div className="figma-card-publication">
           <span><Image alt="" height={14} src="/images/figma/calendar.svg" width={14} />{formatTractDate(tract.date)}</span>
-          <Image alt="" height={3} src="/images/figma/metadata-dot.svg" width={3} />
-          <span><Image alt="" height={15} src="/images/figma/eye.svg" width={15} />{formatViewCount(tract.views)}</span>
         </div>
 
         <Link className="tract-read-cue figma-card-read" href={href}>
