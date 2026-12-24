@@ -2,6 +2,8 @@ const PREFIX = "[[ETW-RICH-1]]";
 
 export type RichRun = {
   text: string;
+  size?: number;
+  font?: WritingFont;
   bold?: boolean;
   italic?: boolean;
   strike?: boolean;
@@ -15,6 +17,8 @@ export type RichRun = {
 };
 export type RichDocument = {
   runs: RichRun[];
+  font?: WritingFont;
+  size?: number;
   align?: "left" | "center" | "right" | "justify";
   numbered?: boolean;
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
@@ -23,6 +27,19 @@ export type RichDocument = {
   button?: boolean;
   media?: { kind: "image" | "audio" | "video"; url: string; label: string };
 };
+
+export const WRITING_FONTS = ["Newsreader", "Spectral", "Source Serif 4", "Libre Baskerville", "Georgia"] as const;
+export type WritingFont = typeof WRITING_FONTS[number];
+export const FONT_SIZES = [14, 16, 18, 20, 24, 28, 32, 36] as const;
+export function safeFont(value: unknown): WritingFont | undefined {
+  return WRITING_FONTS.find((font) => font === value);
+}
+export function safeSize(value: unknown): number | undefined {
+  return typeof value === "number" && (FONT_SIZES as readonly number[]).includes(value) ? value : undefined;
+}
+export function fontStack(font?: WritingFont): string | undefined {
+  return font ? `"${font}", Georgia, serif` : undefined;
+}
 
 export function safeUrl(value: string, media = false): string | undefined {
   const url = value.trim();
@@ -48,6 +65,8 @@ export function readRichText(text: string): RichDocument {
       if (doc && Array.isArray(doc.runs) && doc.runs.every((run: RichRun) => run && typeof run.text === "string")) {
         const runs: RichRun[] = doc.runs.map((run: RichRun) => ({
           text: run.text,
+          size: safeSize(run.size),
+          font: safeFont(run.font),
           bold: run.bold === true || undefined, italic: run.italic === true || undefined,
           strike: run.strike === true || undefined, underline: run.underline === true || undefined,
           code: run.code === true || undefined, sup: run.sup === true || undefined, sub: run.sub === true || undefined,
@@ -56,6 +75,10 @@ export function readRichText(text: string): RichDocument {
           href: typeof run.href === "string" ? safeUrl(run.href) : undefined,
         }));
         const cleaned: RichDocument = { runs };
+        const font = safeFont(doc.font);
+        if (font) cleaned.font = font;
+        const size = safeSize(doc.size);
+        if (size) cleaned.size = size;
         if (["left", "center", "right", "justify"].includes(doc.align)) cleaned.align = doc.align;
         if (doc.numbered === true) cleaned.numbered = true;
         if ([1, 2, 3, 4, 5, 6].includes(doc.headingLevel)) cleaned.headingLevel = doc.headingLevel;
@@ -98,6 +121,9 @@ export function richEditorHtml(doc: RichDocument): string {
       if (enabled) html = `<${tag}>${html}</${tag}>`;
     }
     const styles = [safeColor(run.color || "") && `color:${safeColor(run.color || "")}`, safeColor(run.highlight || "") && `background-color:${safeColor(run.highlight || "")}`].filter(Boolean).join(";");
+    const size = safeSize(run.size);
+    if (size) html = `<span style="font-size:${size}px">${html}</span>`;
+    if (safeFont(run.font)) html = `<span style="font-family:${run.font}">${html}</span>`;
     if (styles) html = `<span style="${styles}">${html}</span>`;
     const href = safeUrl(run.href || "");
     if (href) html = `<a href="${escapeHtml(href)}">${html}</a>`;
@@ -132,6 +158,12 @@ export function readEditorRuns(root: HTMLElement): RichRun[] {
     const color = safeColor(node.style.color || (tag === "FONT" ? node.getAttribute("color") || "" : ""));
     const highlight = safeColor(node.style.backgroundColor);
     const href = tag === "A" ? safeUrl(node.getAttribute("href") || "") : undefined;
+    const size = safeSize(Number.parseInt(node.style.fontSize, 10));
+    if (size) marks.size = size;
+    else if (node.style.fontSize === "inherit") delete marks.size;
+    const font = safeFont(node.style.fontFamily.replace(/["']/g, "").split(",")[0].trim());
+    if (font) marks.font = font;
+    else if (node.style.fontFamily === "inherit") delete marks.font;
     if (color) marks.color = color;
     if (highlight) marks.highlight = highlight;
     if (href) marks.href = href;

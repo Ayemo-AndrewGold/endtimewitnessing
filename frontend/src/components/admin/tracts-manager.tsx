@@ -132,7 +132,6 @@ export function TractsManager() {
   const [editing, setEditing] = useState<DraftEntry | null>(null);
   const [slugLocked, setSlugLocked] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
-  const [editorFont, setEditorFont] = useState('"Newsreader", Georgia, serif');
   const [tagDraft, setTagDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -586,7 +585,7 @@ export function TractsManager() {
             </div>
 
             {previewMode ? (
-              <div className="admin-preview-card" style={{ fontFamily: editorFont }}>
+              <div className="admin-preview-card">
                 <div className="article-meta-bar">
                   <span>
                     {formatReadTime(
@@ -675,8 +674,6 @@ export function TractsManager() {
                   <TractCanvas
                     blocks={editing.blocks}
                     onUploadImage={uploadInlineImage}
-                    fontFamily={editorFont}
-                    onFontChange={setEditorFont}
                     onChange={(nextBlocks) =>
                       setEditing({ ...editing, blocks: nextBlocks })
                     }

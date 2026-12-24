@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { readEditorRuns, readRichText, richEditorHtml, writeRichText } from "@/lib/rich-text";
+import { fontStack, readEditorRuns, readRichText, richEditorHtml, writeRichText } from "@/lib/rich-text";
 
 export function RichBlockEditor({
   value, index, placeholder, fontFamily, onChange, onFocus,
@@ -35,13 +35,14 @@ export function RichBlockEditor({
       ref={ref}
       className="rich-block-input"
       data-rich-editor={index}
+      data-heading-level={readRichText(value).headingLevel}
       data-placeholder={placeholder}
       contentEditable
       suppressContentEditableWarning
       role="textbox"
       aria-label={`Article block ${index + 1}`}
       aria-multiline="true"
-      style={{ fontFamily, textAlign: readRichText(value).align }}
+      style={{ fontFamily: fontStack(readRichText(value).font) || fontFamily, textAlign: readRichText(value).align, fontSize: readRichText(value).size }}
       onFocus={() => onFocus(index)}
       onInput={sync}
       onPaste={(event) => {

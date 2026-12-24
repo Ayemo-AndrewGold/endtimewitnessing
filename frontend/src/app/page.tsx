@@ -19,7 +19,7 @@ export default function Home() {
               <em className="welcome-heading-em">Live faithfully.</em>
             </h1>
             <p className="welcome-description">
-              Biblical tracts and reflections for those seeking to understand Scripture and live it out with hope.
+              Tracts and reflections for those seeking to understand Scripture and live it out with hope.
             </p>
             <div className="welcome-actions">
               <Link className="welcome-primary-action" href="/writings">

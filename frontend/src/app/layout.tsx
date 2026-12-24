@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./editor-fonts.css";
 
 const inter = localFont({
   src: "./fonts/inter-latin.woff2",

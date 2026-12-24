@@ -4,44 +4,36 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 const slides = [
-  {
-    src: "/images/figma/hills-at-first-light.png",
-    alt: "Rolling hills and a winding path in the first light of morning",
-  },
-  {
-    src: "/images/coastal-path.png",
-    alt: "A quiet path along the coast",
-  },
-  {
-    src: "/images/attention-desk.png",
-    alt: "An open Bible and journal in a peaceful reading space",
-  },
-  {
-    src: "/images/quiet-room.png",
-    alt: "A warm, quiet room set aside for reading and reflection",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1600&q=85",
-    alt: "A still mountain lake surrounded by green hills",
-  },
+  { src: "/images/witnesshope.jpg", alt: "Hope for a New Morning — a coastal sunrise" },
+  { src: "/images/witnesstruth.jpg", alt: "Find Truth in the Quiet — a journal beside a sunlit window" },
+  { src: "/images/witnessLife.jpg", alt: "A Way Forward in Life — a path through golden hills" },
 ];
 
 export function HeroCarousel() {
   const [slideState, setSlideState] = useState({ current: 0, previous: 0 });
-  const activeSlide = slideState.current;
   const [interactionPaused, setInteractionPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const activeSlide = slideState.current;
 
   useEffect(() => {
-    if (interactionPaused) return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(preference.matches);
+    update();
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (interactionPaused || reducedMotion) return;
     const timer = window.setInterval(() => {
       setSlideState(({ current }) => ({ current: (current + 1) % slides.length, previous: current }));
     }, 4000);
     return () => window.clearInterval(timer);
-  }, [interactionPaused]);
+  }, [interactionPaused, reducedMotion]);
 
   return (
     <div
-      className="welcome-photograph hero-carousel"
+      className="welcome-photograph hero-carousel hero-carousel-headlines"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setInteractionPaused(false);
       }}
@@ -49,10 +41,10 @@ export function HeroCarousel() {
       onMouseEnter={() => setInteractionPaused(true)}
       onMouseLeave={() => setInteractionPaused(false)}
       role="region"
-      aria-label="Featured faith and reflection images"
+      aria-label="Hope, truth and life"
       aria-roledescription="carousel"
     >
-      {slides.map((slide, index) => (index === activeSlide || index === slideState.previous || index === (activeSlide + 1) % slides.length) && (
+      {slides.map((slide, index) => (
         <Image
           key={slide.src}
           alt={slide.alt}
@@ -61,7 +53,6 @@ export function HeroCarousel() {
           priority={index === 0}
           sizes="(max-width: 760px) 100vw, 55vw"
           src={slide.src}
-          unoptimized={slide.src.startsWith("https://")}
           aria-hidden={index !== activeSlide}
         />
       ))}

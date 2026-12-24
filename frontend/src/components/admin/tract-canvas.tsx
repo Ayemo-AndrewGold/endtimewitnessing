@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EditorMenu } from "@/components/admin/editor-menu";
 import { RichBlockEditor } from "@/components/admin/rich-block-editor";
 import { RichMedia } from "@/components/rich-content";
-import { readRichText, safeUrl, writeRichText, type RichDocument } from "@/lib/rich-text";
+import { FONT_SIZES, WRITING_FONTS, fontStack, readRichText, safeFont, safeUrl, writeRichText, type RichDocument } from "@/lib/rich-text";
 import type { BlockType, TractBlock } from "@/lib/tracts";
 
 const BLOCK_TYPES: { value: BlockType; label: string; placeholder: string }[] = [
@@ -11,14 +12,6 @@ const BLOCK_TYPES: { value: BlockType; label: string; placeholder: string }[] = 
   { value: "heading", label: "Heading", placeholder: "Section heading…" },
   { value: "quote", label: "Quote / Scripture", placeholder: "Quote or Scripture verse…" },
   { value: "list-item", label: "Bullet point", placeholder: "List item…" },
-];
-const WRITING_FONTS = [
-  { label: "Newsreader", value: '"Newsreader", Georgia, serif' },
-  { label: "Spectral", value: '"Spectral", Georgia, serif' },
-  { label: "Source Serif 4", value: '"Source Serif 4", Georgia, serif' },
-  { label: "Libre Baskerville", value: '"Libre Baskerville", Georgia, serif' },
-  { label: "Tiempos Text", value: '"Tiempos Text", Georgia, serif' },
-  { label: "Georgia", value: 'Georgia, "Times New Roman", serif' },
 ];
 const MARKS = [
   ["Bold", "B", "bold"], ["Italic", "I", "italic"],
@@ -29,18 +22,20 @@ const MARKS = [
 type MediaKind = NonNullable<RichDocument["media"]>["kind"];
 type InsertKind = "link" | "button" | MediaKind;
 
-export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUploadImage }: {
+export function TractCanvas({ blocks, onChange, onUploadImage }: {
   blocks: TractBlock[];
   onChange: (next: TractBlock[]) => void;
-  fontFamily: string;
-  onFontChange: (font: string) => void;
   onUploadImage: (file: File) => Promise<string>;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const selection = useRef<Range | null>(null);
   const activeEditor = useRef<HTMLElement | null>(null);
   const [active, setActive] = useState(0);
+  const activeIndex = useRef(0);
+  function activate(index: number) { activeIndex.current = index; setActive(index); }
   const [activeMarks, setActiveMarks] = useState<Record<string, boolean>>({});
+  const [selectedText, setSelectedText] = useState(false);
+  const [selectionFormat, setSelectionFormat] = useState<{ font?: string; size?: number }>({});
   const [panel, setPanel] = useState<InsertKind | null>(null);
   const [url, setUrl] = useState("");
   const [label, setLabel] = useState("");
@@ -69,10 +64,20 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
       const node = current.anchorNode;
       const element = node?.nodeType === Node.ELEMENT_NODE ? node as Element : node?.parentElement;
       const editor = element?.closest<HTMLElement>("[data-rich-editor]");
-      if (editor && root.current?.contains(editor)) {
+      if (editor && document.activeElement === editor && Number(editor.dataset.richEditor) === activeIndex.current && root.current?.contains(editor)) {
         selection.current = current.getRangeAt(0).cloneRange();
+        setSelectedText(!current.isCollapsed);
+        let ancestor = element as HTMLElement | null;
+        const format: { font?: string; size?: number } = {};
+        while (ancestor && ancestor !== editor) {
+          format.font ||= safeFont(ancestor.style.fontFamily.replace(/["']/g, "").split(",")[0].trim());
+          const size = Number.parseInt(ancestor.style.fontSize, 10);
+          if ((FONT_SIZES as readonly number[]).includes(size)) format.size ||= size;
+          ancestor = ancestor.parentElement;
+        }
+        setSelectionFormat(format);
         activeEditor.current = editor;
-        setActive(Number(editor.dataset.richEditor));
+
         refreshMarks();
       }
     }
@@ -88,11 +93,11 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
     if (!editor?.isConnected) editor = root.current?.querySelector<HTMLElement>(`[data-rich-editor="${Math.min(active, blocks.length - 1)}"]`) || null;
     if (!editor) return null;
     const current = window.getSelection();
-    const needsRestore = document.activeElement !== editor;
-    if (needsRestore) editor.focus();
-    if (needsRestore && current && selection.current && editor.contains(selection.current.commonAncestorContainer)) {
+    const saved = selection.current?.cloneRange();
+    if (document.activeElement !== editor) editor.focus({ preventScroll: true });
+    if (current && saved && editor.contains(saved.commonAncestorContainer)) {
       current.removeAllRanges();
-      current.addRange(selection.current);
+      current.addRange(saved);
     }
     return editor;
   }
@@ -127,8 +132,46 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
     } else {
       document.execCommand(name, false, value);
     }
+    const currentSelection = window.getSelection();
+    if (currentSelection?.rangeCount && editor.contains(currentSelection.getRangeAt(0).commonAncestorContainer)) {
+      selection.current = currentSelection.getRangeAt(0).cloneRange();
+    }
     editor.dispatchEvent(new Event("input", { bubbles: true }));
     refreshMarks();
+    setMessage("");
+  }
+  function applyTypography(kind: "font" | "size", value: string) {
+    const index = activeIndex.current;
+    const block = blocks[index];
+    if (!block) return;
+    const doc = readRichText(block.text);
+    if (doc.media || doc.divider) { setMessage("Choose a text block first."); return; }
+    const font = kind === "font" ? safeFont(value) : undefined;
+    const size = kind === "size" && value ? Number(value) : undefined;
+    if (size !== undefined && !(FONT_SIZES as readonly number[]).includes(size)) return;
+    const saved = selection.current;
+    if (saved && !saved.collapsed && activeEditor.current?.contains(saved.commonAncestorContainer)) {
+      const editor = focusEditor();
+      const current = window.getSelection();
+      if (!editor || !current?.rangeCount || current.isCollapsed) return;
+      const range = current.getRangeAt(0);
+      const fragment = range.extractContents();
+      fragment.querySelectorAll<HTMLElement>("*").forEach((node) => {
+        if (kind === "font") node.style.removeProperty("font-family");
+        else node.style.removeProperty("font-size");
+      });
+      const span = document.createElement("span");
+      if (kind === "font") span.style.fontFamily = font || doc.font || "inherit";
+      else span.style.fontSize = size ? `${size}px` : doc.size ? `${doc.size}px` : "inherit";
+      span.appendChild(fragment);
+      range.insertNode(span);
+      range.selectNodeContents(span);
+      current.removeAllRanges(); current.addRange(range);
+      selection.current = range.cloneRange();
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      update(index, { text: writeRichText({ ...doc, ...(kind === "font" ? { font } : { size }) }) });
+    }
     setMessage("");
   }
   function addBlock(type: BlockType, text = "", after?: number) {
@@ -149,10 +192,11 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
     onChange(blocks.length === 1 ? [{ type: "paragraph", text: "" }] : blocks.filter((_, i) => i !== index));
     selection.current = null;
     activeEditor.current = null;
-    setActive(0);
+    activate(0);
   }
   function setBlockStyle(style: string) {
-    const block = blocks[active];
+    const index = activeIndex.current;
+    const block = blocks[index];
     if (!block || readRichText(block.text).media) return;
     const doc = readRichText(block.text);
     const next: RichDocument = { ...doc, numbered: undefined, headingLevel: undefined, quoteStyle: undefined, divider: undefined, button: undefined };
@@ -167,12 +211,13 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
       type = "list-item";
       next.numbered = style === "numbered" || undefined;
     }
-    update(active, { type, text: writeRichText(next) });
+    update(index, { type, text: writeRichText(next) });
   }
   function align(value: RichDocument["align"]) {
-    const block = blocks[active];
+    const index = activeIndex.current;
+    const block = blocks[index];
     if (!block || readRichText(block.text).media) return;
-    update(active, { text: writeRichText({ ...readRichText(block.text), align: value }) });
+    update(index, { text: writeRichText({ ...readRichText(block.text), align: value }) });
   }
   function openPanel(kind: InsertKind) {
     setUrl(""); setLabel(""); setMessage(""); setPanel(panel === kind ? null : kind);
@@ -207,12 +252,13 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
           <button type="button" title="Redo" aria-label="Redo" onMouseDown={keepSelection} onClick={() => command("redo")}>↷</button>
         </div>
         <div className="rich-tool-group">
-          <select aria-label="Block style" value={styleValue} onChange={(event) => setBlockStyle(event.target.value)}>
-            <option value="paragraph">Normal text</option>
-            {[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={`heading-${level}`}>Heading {level}</option>)}
-            <option value="quote">Block quote</option><option value="pull">Pull quote</option><option value="callout">Callout</option>
-            <option value="bullets">Bulleted list</option><option value="numbered">Numbered list</option>
-          </select>
+          <EditorMenu label="Block style" value={styleValue} onChange={setBlockStyle} options={[
+            { value: "paragraph", label: "Normal text" },
+            ...[1, 2, 3, 4, 5, 6].map((level) => ({ value: `heading-${level}`, label: `Heading ${level}` })),
+            { value: "quote", label: "Block quote" }, { value: "pull", label: "Pull quote" },
+            { value: "callout", label: "Callout" }, { value: "bullets", label: "Bulleted list" },
+            { value: "numbered", label: "Numbered list" },
+          ]} />
         </div>
         <div className="rich-tool-group">
           {MARKS.map(([title, icon, cmd]) => (
@@ -234,16 +280,25 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
         <button type="button" className="composer-tool-button" onMouseDown={keepSelection}
           onClick={() => addBlock("paragraph", writeRichText({ runs: [], divider: true }), active)}>Divider</button>
         <div className="rich-tool-group">
-          <select aria-label="Text alignment" value={activeDoc?.align || "left"} onChange={(event) => align(event.target.value as RichDocument["align"])}>
-            <option value="left">Align left</option><option value="center">Center</option><option value="right">Align right</option><option value="justify">Justify</option>
-          </select>
+          <EditorMenu label="Text alignment" value={activeDoc?.align || "left"}
+            onChange={(value) => align(value as RichDocument["align"])}
+            options={[{ value: "left", label: "Align left" }, { value: "center", label: "Center" },
+              { value: "right", label: "Align right" }, { value: "justify", label: "Justify" }]} />
         </div>
-        <label className="composer-font-control">
-          <span>Font preview</span>
-          <select value={fontFamily} onChange={(event) => onFontChange(event.target.value)}>
-            {WRITING_FONTS.map((font) => <option key={font.label} value={font.value}>{font.label}</option>)}
-          </select>
-        </label>
+        <div className="composer-font-control">
+          <span>Font</span>
+          <EditorMenu label="Font" value={selectedText ? selectionFormat.font || "" : activeDoc?.font || ""}
+            onChange={(value) => applyTypography("font", value)}
+            options={[{ value: "", label: selectedText ? "Selection font" : "Site default" },
+              ...WRITING_FONTS.map((font) => ({ value: font, label: font, style: { fontFamily: fontStack(font) } }))]} />
+        </div>
+        <div className="composer-font-control">
+          <span>Text size</span>
+          <EditorMenu label="Text size" value={String(selectedText ? selectionFormat.size || "" : activeDoc?.size || "")}
+            onChange={(value) => applyTypography("size", value)}
+            options={[{ value: "", label: selectedText ? "Selection size" : "Default" },
+              ...FONT_SIZES.map((size) => ({ value: String(size), label: `${size} px` }))]} />
+        </div>
       </div>
       {panel && <form className="rich-insert-panel" onSubmit={(event) => { event.preventDefault(); insert(); }}>
         <strong>{panel === "link" ? "Link selected text" : `Insert ${panel}`}</strong>
@@ -264,14 +319,16 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
         <button type="submit">Insert</button><button type="button" onClick={() => setPanel(null)}>Cancel</button>
       </form>}
       {message && <p className="canvas-hint" role="status">{message}</p>}
-      <p className="canvas-hint">Select words to format them. Font selection is a local preview.</p>
+      <p className="canvas-hint">{selectedText ? "Formatting selected text" : `Formatting block ${active + 1}`} · Highlight words to format them individually.</p>
       <div className="canvas-blocks">
         {blocks.map((block, index) => {
           const meta = BLOCK_TYPES.find((item) => item.value === block.type) || BLOCK_TYPES[0];
           const doc = readRichText(block.text);
-          return <div className={`canvas-block canvas-block-${block.type}`} key={index}>
+          return <div className={`canvas-block canvas-block-${block.type}${index === active ? " is-current-block" : ""}`} key={index}
+            onPointerDownCapture={() => { if (activeIndex.current !== index) { selection.current = null; setSelectedText(false); setSelectionFormat({}); } activate(index); }}
+            onFocusCapture={() => activate(index)}>
             <div className="canvas-block-bar">
-              <select aria-label={`Block ${index + 1} type`} className="canvas-type-select" value={block.type}
+              <select aria-label={`Block ${index + 1} type`} className="canvas-type-select" onFocus={() => { activate(index); setSelectedText(false); selection.current = null; }} value={block.type}
                 onChange={(event) => update(index, { type: event.target.value as BlockType })}>
                 {BLOCK_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
@@ -282,8 +339,12 @@ export function TractCanvas({ blocks, onChange, fontFamily, onFontChange, onUplo
               </div>
             </div>
             {doc.media ? <RichMedia media={doc.media} /> : doc.divider ? <hr /> :
-              <RichBlockEditor value={block.text} index={index} placeholder={meta.placeholder} fontFamily={fontFamily}
-                onFocus={setActive} onChange={(text) => update(index, { text })} />}
+              <RichBlockEditor value={block.text} index={index} placeholder={meta.placeholder} fontFamily="inherit"
+                onFocus={(index) => {
+                  const editor = root.current?.querySelector<HTMLElement>(`[data-rich-editor="${index}"]`);
+                  if (editor && activeEditor.current !== editor) { activeEditor.current = editor; selection.current = null; setSelectedText(false); setSelectionFormat({}); }
+                  activate(index);
+                }} onChange={(text) => update(index, { text })} />}
           </div>;
         })}
       </div>

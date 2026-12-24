@@ -1,6 +1,6 @@
 import { resolveMediaUrl } from "@/lib/api";
 import { MediaImage } from "@/components/media-image";
-import { safeColor, safeUrl, type RichDocument, type RichRun } from "@/lib/rich-text";
+import { fontStack, safeColor, safeFont, safeSize, safeUrl, type RichDocument, type RichRun } from "@/lib/rich-text";
 
 export function RichInline({ runs }: { runs: RichRun[] }) {
   return runs.map((run, index) => {
@@ -14,7 +14,9 @@ export function RichInline({ runs }: { runs: RichRun[] }) {
     if (run.sub) content = <sub>{content}</sub>;
     const color = safeColor(run.color || "");
     const backgroundColor = safeColor(run.highlight || "");
-    if (color || backgroundColor) content = <span style={{ color, backgroundColor }}>{content}</span>;
+    const fontSize = safeSize(run.size);
+    const fontFamily = fontStack(safeFont(run.font));
+    if (color || backgroundColor || fontSize || fontFamily) content = <span style={{ color, backgroundColor, fontSize, fontFamily }}>{content}</span>;
     const href = safeUrl(run.href || "");
     if (href) content = <a href={href}>{content}</a>;
     return <span key={index} style={{ whiteSpace: "pre-wrap" }}>{content}</span>;
