@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChangeEvent } from "react";
-import { TractCanvas } from "@/components/admin/tract-canvas";
+import { WritingCanvas } from "@/components/admin/writing-canvas";
 import {
   type DraftEntry,
   autoExcerpt,
@@ -31,7 +31,6 @@ export function TractEditor({
   onAddTag,
   onRemoveTag,
   onCoverUpload,
-  onUploadInlineImage,
 }: {
   editing: DraftEntry;
   slugLocked: boolean;
@@ -47,7 +46,6 @@ export function TractEditor({
   onAddTag: (raw: string) => void;
   onRemoveTag: (tag: string) => void;
   onCoverUpload: (event: ChangeEvent<HTMLInputElement>) => void;
-  onUploadInlineImage: (file: File) => Promise<string>;
 }) {
   return (
     <section className="admin-editor-shell">
@@ -57,7 +55,7 @@ export function TractEditor({
           onClick={onBack}
           type="button"
         >
-          ← Back to all tracts
+          ← Back to writings
         </button>
 
         <div className="admin-editor-stats">
@@ -186,9 +184,10 @@ export function TractEditor({
               />
             </label>
 
-            <TractCanvas
-              blocks={editing.blocks}
-              onUploadImage={onUploadInlineImage}
+            <WritingCanvas
+              disabled={saving}
+              docKey={editing.id ? `edit-${editing.id}` : "new"}
+              initialBlocks={editing.blocks}
               onChange={(nextBlocks) =>
                 onChange({ ...editing, blocks: nextBlocks })
               }

@@ -28,9 +28,10 @@ export function TractsList({
     <section className="admin-panel">
       <div className="admin-panel-header">
         <div>
-          <h1 className="admin-panel-title">Tracts &amp; Writeups</h1>
+          <p className="overview-kicker">Content Library</p>
+          <h1 className="admin-panel-title">Writings</h1>
           <p className="admin-panel-subtitle">
-            Write, edit, and publish tracts for EndtimeWitness.
+            Write, edit, and publish tracts and reflections for EndtimeWitness.
           </p>
         </div>
         <button
@@ -38,14 +39,15 @@ export function TractsList({
           onClick={onNew}
           type="button"
         >
-          + New tract
+          + New writing
         </button>
       </div>
 
-      <div className="admin-filter-row">
+      <div className="admin-segmented" role="group" aria-label="Filter writings">
         {(["all", "published", "draft"] as FilterTab[]).map((tab) => (
           <button
-            className={`tag-filter-chip${filter === tab ? " is-active" : ""}`}
+            aria-pressed={filter === tab}
+            className={`admin-segmented-btn${filter === tab ? " is-active" : ""}`}
             key={tab}
             onClick={() => onFilterChange(tab)}
             type="button"

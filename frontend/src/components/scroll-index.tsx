@@ -87,7 +87,8 @@ export function ScrollIndex({
   const api = useRef<{
     jump: (index: number) => void;
     show: (index: number) => void;
-  }>({ jump: () => undefined, show: () => undefined });
+    hide: () => void;
+  }>({ jump: () => undefined, show: () => undefined, hide: () => undefined });
 
   useEffect(() => {
     const content = contentRef.current;
@@ -283,6 +284,11 @@ export function ScrollIndex({
         placeLabel(index, true);
         schedule();
       },
+      hide: () => {
+        hover = null;
+        placeLabel(-1, false);
+        schedule();
+      },
     };
 
     const railY = (event: PointerEvent) => {
@@ -395,12 +401,22 @@ export function ScrollIndex({
   }, [selector, offset]);
 
   const onTickKey = (index: number, event: KeyboardEvent) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    let next = index;
+    if (event.key === "ArrowDown") {
+      next = Math.min(index + 1, sections.length - 1);
+    } else if (event.key === "ArrowUp") {
+      next = Math.max(index - 1, 0);
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = sections.length - 1;
+    } else {
+      return;
+    }
     event.preventDefault();
-    const next = Math.min(
-      Math.max(index + (event.key === "ArrowDown" ? 1 : -1), 0),
-      sections.length - 1,
-    );
+    tickRefs.current.forEach((tick, i) => {
+      if (tick) tick.tabIndex = i === next ? 0 : -1;
+    });
     tickRefs.current[next]?.focus();
   };
 
@@ -424,7 +440,7 @@ export function ScrollIndex({
               className={`scroll-index-tick${section.level <= 2 ? " is-major" : ""}`}
               data-state="ahead"
               key={`${index}-${section.text}`}
-              onBlur={() => labelRef.current?.style.setProperty("opacity", "0")}
+              onBlur={() => api.current.hide()}
               onClick={(event) => {
                 if (event.detail === 0) api.current.jump(index);
               }}

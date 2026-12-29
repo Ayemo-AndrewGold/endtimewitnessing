@@ -48,8 +48,9 @@ export function TractBody({
     }
 
     if (block.type === "heading") {
-      const level = doc.headingLevel && [1, 2, 3, 4, 5, 6].includes(doc.headingLevel) ? doc.headingLevel : 2;
-      const Heading = `h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+      const rawLevel = doc.headingLevel && [1, 2, 3, 4, 5, 6].includes(doc.headingLevel) ? doc.headingLevel : 2;
+      const level = rawLevel === 1 ? 2 : rawLevel;
+      const Heading = `h${level}` as "h2" | "h3" | "h4" | "h5" | "h6";
       elements.push(
         <Heading
           className="writing-section-heading"

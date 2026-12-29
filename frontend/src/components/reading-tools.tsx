@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { renderBrandedQrCard, type RenderedQrCard } from "@/lib/qr-card";
 
 type ShareMode = "link" | "qr";
@@ -79,8 +79,19 @@ function ChatIcon() {
   );
 }
 
-export function ReadingTools({ title }: { title: string }) {
+export function ReadingTools({
+  title,
+  openShareRef,
+}: {
+  title: string;
+  openShareRef?: RefObject<(() => void) | null>;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const tabRefs = useRef<Record<ShareMode, HTMLButtonElement | null>>({
+    link: null,
+    qr: null,
+  });
   const [progress, setProgress] = useState(0);
   const [large, setLarge] = useState(false);
 
@@ -90,7 +101,16 @@ export function ReadingTools({ title }: { title: string }) {
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareNote, setShareNote] = useState("");
-  const [qrCard, setQrCard] = useState<RenderedQrCard | null>(null);
+  const [qrRetry, setQrRetry] = useState(0);
+  const [qrState, setQrState] = useState<{
+    key: string;
+    card: RenderedQrCard | null;
+    error: boolean;
+  }>({ key: "", card: null, error: false });
+
+  const qrKey = shareUrl ? `${shareUrl}|${title}|${qrRetry}` : "";
+  const qrCard = qrState.key === qrKey ? qrState.card : null;
+  const qrError = qrState.key === qrKey && qrState.error;
 
   useEffect(() => {
     const article = document.getElementById("writing-body");
@@ -122,19 +142,30 @@ export function ReadingTools({ title }: { title: string }) {
   }, [shareOpen]);
 
   useEffect(() => {
-    if (!shareOpen || shareMode !== "qr" || !shareUrl) return;
+    if (!shareOpen || shareMode !== "qr" || !shareUrl || !qrKey) return;
     let active = true;
     renderBrandedQrCard(shareUrl, title)
       .then((rendered) => {
-        if (active) setQrCard(rendered);
+        if (active) setQrState({ key: qrKey, card: rendered, error: false });
       })
       .catch(() => {
-        if (active) setShareNote("Could not generate QR card right now.");
+        if (active) {
+          setQrState({ key: qrKey, card: null, error: true });
+          setShareNote("Could not generate QR card right now.");
+        }
       });
     return () => {
       active = false;
     };
-  }, [shareOpen, shareMode, shareUrl, title]);
+  }, [shareOpen, shareMode, shareUrl, title, qrKey]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   function openShare() {
     setShareUrl(window.location.href);
@@ -144,13 +175,42 @@ export function ReadingTools({ title }: { title: string }) {
     setShareOpen(true);
   }
 
+  useEffect(() => {
+    if (!openShareRef) return;
+    openShareRef.current = () => {
+      setShareUrl(window.location.href);
+      setCanNativeShare(typeof navigator.share === "function");
+      setCopied(false);
+      setShareNote("");
+      setShareOpen(true);
+    };
+    return () => {
+      openShareRef.current = null;
+    };
+  }, [openShareRef]);
+
+  function onTabKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next: ShareMode = shareMode === "link" ? "qr" : "link";
+    setShareMode(next);
+    setShareNote("");
+    tabRefs.current[next]?.focus();
+  }
+
   async function copyLink() {
     if (!shareUrl) return;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
       setShareNote("");
-      window.setTimeout(() => setCopied(false), 2500);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 2500);
     } catch {
       setShareNote("Copy the link from the field above.");
     }
@@ -305,14 +365,21 @@ export function ReadingTools({ title }: { title: string }) {
                 const active = shareMode === tab.id;
                 return (
                   <button
+                    aria-controls={`share-panel-${tab.id}`}
                     aria-selected={active}
                     className={`etw-share-tab${active ? " is-active" : ""}`}
+                    id={`share-tab-${tab.id}`}
                     key={tab.id}
                     onClick={() => {
                       setShareMode(tab.id);
                       setShareNote("");
                     }}
+                    onKeyDown={onTabKeyDown}
+                    ref={(el) => {
+                      tabRefs.current[tab.id] = el;
+                    }}
                     role="tab"
+                    tabIndex={active ? 0 : -1}
                     type="button"
                   >
                     {tab.icon}
@@ -325,7 +392,12 @@ export function ReadingTools({ title }: { title: string }) {
 
           <div className="etw-share-body">
             {shareMode === "link" ? (
-              <div className="etw-share-link-panel">
+              <div
+                aria-labelledby="share-tab-link"
+                className="etw-share-link-panel"
+                id="share-panel-link"
+                role="tabpanel"
+              >
                 <label className="etw-share-field-label" htmlFor="share-writing-url">
                   Page link
                 </label>
@@ -371,7 +443,12 @@ export function ReadingTools({ title }: { title: string }) {
                 </div>
               </div>
             ) : (
-              <div className="etw-share-qr-panel">
+              <div
+                aria-labelledby="share-tab-qr"
+                className="etw-share-qr-panel"
+                id="share-panel-qr"
+                role="tabpanel"
+              >
                 <div className="etw-share-qr-frame">
                   {qrCard ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -380,6 +457,20 @@ export function ReadingTools({ title }: { title: string }) {
                       className="etw-share-qr-img"
                       src={qrCard.dataUrl}
                     />
+                  ) : qrError ? (
+                    <div className="etw-share-qr-error">
+                      <p>Unable to generate QR card.</p>
+                      <button
+                        className="etw-share-outline-btn"
+                        onClick={() => {
+                          setShareNote("");
+                          setQrRetry((n) => n + 1);
+                        }}
+                        type="button"
+                      >
+                        Try again
+                      </button>
+                    </div>
                   ) : (
                     <div className="etw-share-qr-loading">Preparing QR card…</div>
                   )}

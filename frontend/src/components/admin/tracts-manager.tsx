@@ -441,7 +441,7 @@ export function TractsManager() {
         <aside className="admin-sidebar">
           <p className="admin-sidebar-label">Workspace</p>
           <nav aria-label="Admin sections">
-            {([["overview", "Overview"], ["tracts", "Tracts"], ["subscribers", "Subscribers"]] as const).map(([id, title]) => (
+            {([["overview", "Overview"], ["tracts", "Writings"], ["subscribers", "Subscribers"]] as const).map(([id, title]) => (
               <button
                 key={id}
                 type="button"
@@ -520,7 +520,6 @@ export function TractsManager() {
               onAddTag={addTagFromDraft}
               onRemoveTag={removeTag}
               onCoverUpload={handleImageUpload}
-              onUploadInlineImage={uploadInlineImage}
             />
           ) : (
             <TractsList
