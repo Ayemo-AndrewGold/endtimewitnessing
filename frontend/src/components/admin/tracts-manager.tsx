@@ -66,10 +66,15 @@ export function TractsManager() {
   const [filter, setFilter] = useState<FilterTab>("all");
   const [tracts, setTracts] = useState<TractDetail[]>([]);
   const [tractsAvailable, setTractsAvailable] = useState(false);
+  const [tractsStale, setTractsStale] = useState(false);
   const [subscribers, setSubscribers] = useState<SubscriberItem[]>([]);
   const [subscribersAvailable, setSubscribersAvailable] = useState(false);
+  const [subscribersStale, setSubscribersStale] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [refreshCount, setRefreshCount] = useState(0);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [lockNotice, setLockNotice] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
@@ -80,54 +85,96 @@ export function TractsManager() {
   const [previewMode, setPreviewMode] = useState(false);
   const [tagDraft, setTagDraft] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [busySubId, setBusySubId] = useState<number | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  const loadData = useCallback(async (adminKey: string) => {
+  const loadData = useCallback(async (adminKey: string, isManual = false) => {
     setLoading(true);
-    setTractsAvailable(false);
-    setSubscribersAvailable(false);
+    setBanner(null);
     setAuthError(null);
+    setLockNotice(null);
     try {
       const [tractsResult, subsResult] = await Promise.allSettled([
         fetch(`${API_BASE_URL}/tracts/admin`, {
           headers: { "X-API-Key": adminKey },
           cache: "no-store",
+          signal: AbortSignal.timeout(10000),
         }),
         fetch(`${API_BASE_URL}/subscribers/admin`, {
           headers: { "X-API-Key": adminKey },
           cache: "no-store",
+          signal: AbortSignal.timeout(10000),
         }),
       ]);
 
-      if (tractsResult.status === "rejected") throw new Error("Could not reach the tract API.");
-      const tractsRes = tractsResult.value;
+      const tractsRes = tractsResult.status === "fulfilled" ? tractsResult.value : null;
       const subsRes = subsResult.status === "fulfilled" ? subsResult.value : null;
 
-      if (tractsRes.status === 401 || tractsRes.status === 403) {
-        setAuthError("Admin session expired or key is invalid.");
+      if (
+        tractsRes?.status === 401 ||
+        tractsRes?.status === 403 ||
+        subsRes?.status === 401 ||
+        subsRes?.status === 403
+      ) {
+        setAuthError("Studio session expired or key is invalid.");
         setKey(null);
         return;
       }
 
-      if (!tractsRes.ok) {
-        throw new Error(`Could not load tracts (${tractsRes.status})`);
-      }
+      const errors: string[] = [];
+      let tractsOk = false;
+      let subsOk = false;
 
-      const tractsData: TractDetail[] = await tractsRes.json();
-      setTracts(tractsData);
-      setTractsAvailable(true);
+      if (tractsRes?.ok) {
+        const tractsData: TractDetail[] = await tractsRes.json();
+        setTracts(tractsData);
+        setTractsAvailable(true);
+        setTractsStale(false);
+        tractsOk = true;
+      } else {
+        setTractsAvailable((prev) => {
+          if (prev) setTractsStale(true);
+          return prev;
+        });
+        errors.push(
+          tractsRes
+            ? `Could not load writings (${tractsRes.status}).`
+            : "Could not reach the writings API.",
+        );
+      }
 
       if (subsRes?.ok) {
         const subsData: SubscriberItem[] = await subsRes.json();
         setSubscribers(subsData);
         setSubscribersAvailable(true);
+        setSubscribersStale(false);
+        subsOk = true;
       } else {
-        setBanner({ type: "error", text: "Could not load subscribers. Refresh to try again." });
+        setSubscribersAvailable((prev) => {
+          if (prev) setSubscribersStale(true);
+          return prev;
+        });
+        errors.push(
+          subsRes
+            ? `Could not load subscribers (${subsRes.status}).`
+            : "Could not reach the subscribers API.",
+        );
+      }
+
+      if (tractsOk || subsOk) {
+        setLastUpdated(new Date());
+        if (isManual) {
+          setRefreshCount((n) => n + 1);
+        }
+      }
+      if (errors.length > 0) {
+        setBanner({ type: "error", text: `${errors.join(" ")} Refresh to try again.` });
       }
     } catch (err) {
       setBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "Failed to load admin data.",
+        text: err instanceof Error ? err.message : "Failed to load studio data.",
       });
     } finally {
       setLoading(false);
@@ -142,6 +189,47 @@ export function TractsManager() {
     return () => clearTimeout(timer);
   }, [ready, key, loadData]);
 
+  useEffect(() => {
+    if (!ready || !key || editing) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (!event.altKey || event.metaKey || event.ctrlKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const lower = event.key.toLowerCase();
+      if (lower === "n") {
+        event.preventDefault();
+        setSection("tracts");
+        setBanner(null);
+        setPreviewMode(false);
+        setTagDraft("");
+        setSlugLocked(false);
+        setEditing(blankEntry());
+      } else if (lower === "r" && !loading) {
+        event.preventDefault();
+        void loadData(key!, true);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [ready, key, editing, loading, loadData]);
+
+  const tractCounts = useMemo(
+    () => ({
+      all: tracts.length,
+      published: tracts.filter((item) => item.status === "published").length,
+      draft: tracts.filter((item) => item.status === "draft").length,
+    }),
+    [tracts],
+  );
+
   const filteredTracts = useMemo(() => {
     if (filter === "all") return tracts;
     return tracts.filter((item) => item.status === filter);
@@ -150,13 +238,23 @@ export function TractsManager() {
   if (!ready) {
     return (
       <main className="admin-gate-shell">
-        <p className="tract-empty-copy">Loading admin…</p>
+        <p className="tract-empty-copy">Loading studio…</p>
       </main>
     );
   }
 
   if (!key) {
-    return <KeyGate error={authError} onSubmit={(nextKey) => setKey(nextKey)} />;
+    return (
+      <KeyGate
+        error={authError}
+        notice={lockNotice}
+        onSubmit={(nextKey) => {
+          setAuthError(null);
+          setLockNotice(null);
+          setKey(nextKey);
+        }}
+      />
+    );
   }
 
   function startNew() {
@@ -304,7 +402,7 @@ export function TractsManager() {
             ? data.detail
             : Array.isArray(data?.detail)
               ? data.detail[0]?.msg
-              : "Could not save tract.";
+              : "Could not save writing.";
         throw new Error(msg || "Save failed.");
       }
 
@@ -321,13 +419,13 @@ export function TractsManager() {
         type: "success",
         text:
           finalStatus === "published"
-            ? "Tract published and live on EndtimeWitness."
+            ? "Writing published and live on EndtimeWitness."
             : "Draft saved.",
       });
     } catch (err) {
       setBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "Could not save tract.",
+        text: err instanceof Error ? err.message : "Could not save writing.",
       });
     } finally {
       setSaving(false);
@@ -335,18 +433,17 @@ export function TractsManager() {
   }
 
   async function handleDelete(item: TractDetail) {
-    if (!key) return;
-    const confirmed = window.confirm(
-      `Delete “${item.title}”? This cannot be undone.`,
-    );
-    if (!confirmed) return;
+    if (!key || deletingId !== null) return;
+    setDeletingId(item.id);
+    setBanner(null);
 
     try {
       const res = await fetch(`${API_BASE_URL}/tracts/admin/${item.id}`, {
         method: "DELETE",
         headers: { "X-API-Key": key },
+        signal: AbortSignal.timeout(10000),
       });
-      if (!res.ok) throw new Error("Could not delete tract.");
+      if (!res.ok) throw new Error("Could not delete writing.");
       setTracts((prev) => prev.filter((row) => row.id !== item.id));
       if (editing?.id === item.id) setEditing(null);
       setBanner({ type: "success", text: `Deleted “${item.title}”.` });
@@ -355,12 +452,16 @@ export function TractsManager() {
         type: "error",
         text: err instanceof Error ? err.message : "Delete failed.",
       });
+    } finally {
+      setDeletingId(null);
     }
   }
 
   async function handleToggleSubscriber(sub: SubscriberItem) {
-    if (!key) return;
+    if (!key || busySubId !== null) return;
     const nextActive = !sub.active;
+    setBusySubId(sub.id);
+    setBanner(null);
     try {
       const res = await fetch(`${API_BASE_URL}/subscribers/admin/${sub.id}`, {
         method: "PATCH",
@@ -369,6 +470,7 @@ export function TractsManager() {
           "X-API-Key": key,
         },
         body: JSON.stringify({ active: nextActive }),
+        signal: AbortSignal.timeout(10000),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -387,20 +489,21 @@ export function TractsManager() {
         type: "error",
         text: err instanceof Error ? err.message : "Could not update subscriber.",
       });
+    } finally {
+      setBusySubId(null);
     }
   }
 
   async function handleDeleteSubscriber(sub: SubscriberItem) {
-    if (!key) return;
-    const confirmed = window.confirm(
-      `Remove ${sub.email} from the subscriber list permanently?`,
-    );
-    if (!confirmed) return;
+    if (!key || busySubId !== null) return;
+    setBusySubId(sub.id);
+    setBanner(null);
 
     try {
       const res = await fetch(`${API_BASE_URL}/subscribers/admin/${sub.id}`, {
         method: "DELETE",
         headers: { "X-API-Key": key },
+        signal: AbortSignal.timeout(10000),
       });
       if (!res.ok) throw new Error("Could not remove subscriber.");
       setSubscribers((prev) => prev.filter((row) => row.id !== sub.id));
@@ -410,26 +513,53 @@ export function TractsManager() {
         type: "error",
         text: err instanceof Error ? err.message : "Could not remove subscriber.",
       });
+    } finally {
+      setBusySubId(null);
     }
+  }
+
+  function confirmLeaveEditor() {
+    if (!editing) return true;
+    return window.confirm("You have an open writing. Leave without saving?");
   }
 
   return (
     <div className="admin-shell">
       <header className="admin-topbar">
         <div className="admin-topbar-left">
-          <Link aria-label="EndtimeWitness home" className="admin-brand-link" href="/">
+          <button
+            aria-label="EndtimeWitness Studio overview"
+            className="admin-brand-link"
+            onClick={() => {
+              if (!confirmLeaveEditor()) return;
+              setSection("overview");
+              setEditing(null);
+              setBanner(null);
+            }}
+            type="button"
+          >
             <Image alt="EndtimeWitness" height={42} src="/images/brand-horizontal-color.png" width={180} />
-          </Link>
-          <span className="admin-badge">Admin</span>
+          </button>
+          <span className="admin-badge">Studio</span>
         </div>
 
         <div className="admin-topbar-right">
-          <Link className="admin-ghost-btn" href="/">
+          <Link
+            className="admin-ghost-btn"
+            href="/"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
             View site ↗
           </Link>
           <button
             className="admin-ghost-btn"
-            onClick={() => setKey(null)}
+            onClick={() => {
+              if (!confirmLeaveEditor()) return;
+              setAuthError(null);
+              setLockNotice("Session locked.");
+              setKey(null);
+            }}
             type="button"
           >
             Lock
@@ -448,6 +578,8 @@ export function TractsManager() {
                 className={`admin-side-link${section === id ? " is-active" : ""}`}
                 aria-current={section === id ? "page" : undefined}
                 onClick={() => {
+                  if (id === section && !editing) return;
+                  if (!confirmLeaveEditor()) return;
                   setSection(id);
                   setEditing(null);
                   setBanner(null);
@@ -464,17 +596,29 @@ export function TractsManager() {
           {banner && (
             <div
               className={`admin-banner admin-banner-${banner.type}`}
-              role="status"
+              role={banner.type === "error" ? "alert" : "status"}
             >
               <span>{banner.text}</span>
-              <button
-                aria-label="Dismiss message"
-                className="admin-banner-close"
-                onClick={() => setBanner(null)}
-                type="button"
-              >
-                ×
-              </button>
+              <div className="admin-banner-actions">
+                {banner.type === "error" && (
+                  <button
+                    className="admin-banner-retry"
+                    disabled={loading}
+                    onClick={() => void loadData(key, true)}
+                    type="button"
+                  >
+                    Retry
+                  </button>
+                )}
+                <button
+                  aria-label="Dismiss message"
+                  className="admin-banner-close"
+                  onClick={() => setBanner(null)}
+                  type="button"
+                >
+                  ×
+                </button>
+              </div>
             </div>
           )}
 
@@ -482,22 +626,33 @@ export function TractsManager() {
             <AdminOverview
               tracts={tracts}
               tractsAvailable={tractsAvailable}
+              tractsStale={tractsStale}
               subscribers={subscribers}
               subscribersAvailable={subscribersAvailable}
+              subscribersStale={subscribersStale}
               loading={loading}
-              onNavigate={(next) => {
+              lastUpdated={lastUpdated}
+              refreshCount={refreshCount}
+              onNavigate={(next, nextFilter) => {
                 setSection(next);
+                if (next === "tracts") {
+                  setFilter(nextFilter ?? "all");
+                }
                 setEditing(null);
+                setBanner(null);
               }}
+              onEdit={startEdit}
               onNew={startNew}
-              onRefresh={() => loadData(key)}
+              onRefresh={() => void loadData(key, true)}
             />
           ) : section === "subscribers" ? (
             <SubscribersPanel
               subscribers={subscribers}
               subscribersAvailable={subscribersAvailable}
+              subscribersStale={subscribersStale}
               loading={loading}
-              onRefresh={() => loadData(key)}
+              busySubId={busySubId}
+              onRefresh={() => void loadData(key, true)}
               onToggleActive={handleToggleSubscriber}
               onDelete={handleDeleteSubscriber}
             />
@@ -524,9 +679,14 @@ export function TractsManager() {
           ) : (
             <TractsList
               tracts={filteredTracts}
+              tractsAvailable={tractsAvailable}
+              tractsStale={tractsStale}
+              counts={tractCounts}
               filter={filter}
               loading={loading}
+              deletingId={deletingId}
               onFilterChange={setFilter}
+              onRefresh={() => void loadData(key, true)}
               onNew={startNew}
               onEdit={startEdit}
               onDelete={handleDelete}

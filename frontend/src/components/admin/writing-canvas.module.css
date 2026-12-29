@@ -3,17 +3,17 @@
 }
 
 .surface {
-  border: 1px solid #e6dfd2;
-  border-radius: 14px;
+  border: 1px solid #ede7db;
+  border-radius: 12px;
   background: #fffdf9;
-  padding: clamp(20px, 3vw, 32px);
-  box-shadow: 0 1px 3px rgba(23, 37, 58, 0.04);
+  padding: clamp(16px, 2.5vw, 24px);
+  box-shadow: none;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .surface:focus-within {
   border-color: #7c9a7e;
-  box-shadow: 0 0 0 3px rgba(52, 86, 58, 0.1), 0 1px 3px rgba(23, 37, 58, 0.04);
+  box-shadow: 0 0 0 3px rgba(52, 86, 58, 0.08);
 }
 
 .editor :global(.tiptap) {
