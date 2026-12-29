@@ -103,7 +103,7 @@ SEED_TRACTS = [
         "tags": ["prayer", "scripture", "devotion"],
         "cover_image": "/images/quiet-room.png",
         "cover_image_alt": "A quiet morning still life with folded linen, a cup, and flowers",
-        "closing_note": "Set aside fifteen unhurried minutes tomorrow morning—no phone, just the Word.",
+        "closing_note": "Set aside fifteen unhurried minutes tomorrow morning no phone, just the Word.",
         "status": "published",
         "featured": False,
         "views": 112,
