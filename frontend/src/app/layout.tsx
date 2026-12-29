@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { SITE_URL } from "@/lib/api";
 import "./globals.css";
 import "./editor-fonts.css";
 
@@ -21,7 +22,7 @@ const playfair = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://endtimewitnessing.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "EndtimeWitness | Biblical Tracts & Christian Reflections",
     template: "%s | EndtimeWitness",
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     title: "EndtimeWitness | Biblical Tracts & Christian Reflections",
     description:
       "Read biblical tracts and Christian reflections on Scripture, faith, readiness, and hope.",
-    url: "https://endtimewitnessing.com",
+    url: SITE_URL,
     images: [{ url: "/images/brand-social-preview.png", width: 1200, height: 630, alt: "EndtimeWitness — Biblical tracts and Christian reflections" }],
   },
   twitter: {
@@ -58,7 +59,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

@@ -48,28 +48,50 @@ export function TractBody({
     }
 
     if (block.type === "heading") {
-      const level = doc.headingLevel && [1, 2, 3, 4, 5, 6].includes(doc.headingLevel) ? doc.headingLevel : 2;
-      const Heading = `h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-      elements.push(<Heading key={`h-${i}`} style={{ textAlign: align, fontFamily, fontSize }}><RichInline runs={doc.runs} /></Heading>);
+      const rawLevel = doc.headingLevel && [1, 2, 3, 4, 5, 6].includes(doc.headingLevel) ? doc.headingLevel : 2;
+      const level = rawLevel === 1 ? 2 : rawLevel;
+      const Heading = `h${level}` as "h2" | "h3" | "h4" | "h5" | "h6";
+      elements.push(
+        <Heading
+          className="writing-section-heading"
+          id={`section-${i}`}
+          key={`h-${i}`}
+          style={{ textAlign: align, fontFamily, fontSize }}
+        >
+          <RichInline runs={doc.runs} />
+        </Heading>,
+      );
       continue;
     }
 
     if (block.type === "quote") {
-      elements.push(<blockquote className={doc.quoteStyle === "pull" ? "article-pull-quote" : doc.quoteStyle === "callout" ? "article-callout" : undefined} key={`q-${i}`} style={{ textAlign: align, fontFamily, fontSize }}><RichInline runs={doc.runs} /></blockquote>);
+      elements.push(
+        <blockquote
+          className={doc.quoteStyle === "pull" ? "article-pull-quote" : doc.quoteStyle === "callout" ? "article-callout" : undefined}
+          key={`q-${i}`}
+          style={{ textAlign: align, fontFamily, fontSize }}
+        >
+          <RichInline runs={doc.runs} />
+        </blockquote>,
+      );
       continue;
     }
 
     const isOpening = !firstParagraphRendered;
     firstParagraphRendered = true;
     elements.push(
-      <p className={doc.button ? "article-link-button" : isOpening ? "article-opening" : undefined} key={`p-${i}`} style={{ textAlign: align, fontFamily, fontSize }}>
+      <p
+        className={doc.button ? "article-link-button" : isOpening ? "article-opening" : undefined}
+        key={`p-${i}`}
+        style={{ textAlign: align, fontFamily, fontSize }}
+      >
         <RichInline runs={doc.runs} />
       </p>,
     );
   }
 
   return (
-    <div className="article-body">
+    <div className="article-body writing-body" id="writing-body">
       {elements}
       {closingNote?.trim() && (
         <footer className="article-closing">

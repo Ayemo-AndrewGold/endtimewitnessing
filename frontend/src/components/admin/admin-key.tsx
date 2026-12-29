@@ -44,9 +44,11 @@ export function useAdminKey() {
 
 export function KeyGate({
   error,
+  notice,
   onSubmit,
 }: {
   error?: string | null;
+  notice?: string | null;
   onSubmit: (key: string) => void;
 }) {
   const [value, setValue] = useState("");
@@ -91,17 +93,17 @@ export function KeyGate({
       <div className="admin-gate-card">
         <div className="admin-gate-brand">
           <Image alt="EndtimeWitness" height={47} src="/images/brand-horizontal-color.png" width={200} />
-          <span>Administration</span>
+          <span>Studio</span>
         </div>
         <h1 className="admin-gate-title">Sign in to publish</h1>
         <p className="admin-gate-copy">
-          Enter your admin key to write, edit, and publish tracts or view email
+          Enter your studio key to write, edit, and publish writings or view email
           subscribers.
         </p>
 
         <form className="admin-gate-form" onSubmit={handleSubmit}>
           <label className="admin-field">
-            <span className="admin-label">Admin key</span>
+            <span className="admin-label">Studio key</span>
             <div className="admin-password-wrap">
               <input
                 autoFocus
@@ -110,12 +112,12 @@ export function KeyGate({
                 disabled={checking}
                 id="admin-key"
                 onChange={(event) => setValue(event.target.value)}
-                placeholder="Enter admin key"
+                placeholder="Enter studio key"
                 type={reveal ? "text" : "password"}
                 value={value}
               />
               <button
-                aria-label={reveal ? "Hide admin key" : "Show admin key"}
+                aria-label={reveal ? "Hide studio key" : "Show studio key"}
                 className="admin-reveal-btn"
                 onClick={() => setReveal((current) => !current)}
                 type="button"
@@ -124,6 +126,12 @@ export function KeyGate({
               </button>
             </div>
           </label>
+
+          {notice && !displayedError && (
+            <p className="admin-gate-notice" role="status">
+              {notice}
+            </p>
+          )}
 
           {displayedError && (
             <p className="subscribe-error" role="alert">
@@ -136,7 +144,7 @@ export function KeyGate({
             disabled={checking || !value.trim()}
             type="submit"
           >
-            {checking ? "Verifying…" : "Unlock admin"}
+            {checking ? "Verifying…" : "Unlock studio"}
           </button>
         </form>
 

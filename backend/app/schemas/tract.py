@@ -29,6 +29,7 @@ class TractInput(BaseModel):
     cover_image: str | None = Field(default=None, max_length=1000)
     cover_image_alt: str | None = Field(default=None, max_length=300)
     status: Literal["draft", "published"] = "draft"
+    writing_type: Literal["reflection", "biblical-tract"] = "reflection"
     featured: bool = False
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")

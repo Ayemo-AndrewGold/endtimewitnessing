@@ -1,30 +1,32 @@
 "use client";
 
-import { useState } from "react";
-
-export function ReaderFeedback() {
-  const [answer, setAnswer] = useState<"yes" | "no" | null>(null);
-
+export function ReaderFeedback({ onShare }: { onShare?: () => void }) {
   return (
-    <section className="design-reader-feedback" aria-label="Reading feedback">
+    <section className="design-reader-feedback" aria-label="Share this writing">
       <div>
-        <p className="design-reader-feedback-title">Was this reading helpful?</p>
-        <p aria-live="polite" className="design-reader-feedback-note">
-          {answer ? "Thank you for sharing your feedback." : "Let us know what you thought."}
+        <p className="design-reader-feedback-title">Pass this writing along</p>
+        <p className="design-reader-feedback-note">
+          If this message encouraged you, share it with someone who may need to read it today.
         </p>
       </div>
-      <div className="design-reader-feedback-actions">
-        <button aria-label="Yes, this reading was helpful" aria-pressed={answer === "yes"} onClick={() => setAnswer("yes")} type="button">
-          <svg aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24">
-            <path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3Zm0 0 4.2-7a2 2 0 0 1 3.7 1.2L14 10h5a2 2 0 0 1 2 2l-1.4 7.2A2.2 2.2 0 0 1 17.4 21H7" />
+      <div className="design-reader-feedback-actions is-single">
+        <button onClick={onShare} type="button">
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="18"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.8"
+            viewBox="0 0 24 24"
+            width="18"
+          >
+            <path d="M12 15V3" />
+            <path d="m7.5 7.5 4.5-4.5 4.5 4.5" />
+            <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
           </svg>
-          Helpful
-        </button>
-        <button aria-label="No, this reading was not helpful" aria-pressed={answer === "no"} onClick={() => setAnswer("no")} type="button">
-          <svg aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24" className="feedback-thumb-down">
-            <path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3Zm0 0 4.2-7a2 2 0 0 1 3.7 1.2L14 10h5a2 2 0 0 1 2 2l-1.4 7.2A2.2 2.2 0 0 1 17.4 21H7" />
-          </svg>
-          Not helpful
+          Share writing
         </button>
       </div>
     </section>

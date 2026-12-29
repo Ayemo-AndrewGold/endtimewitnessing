@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ReaderHelp } from "@/components/reader-help";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SITE_URL } from "@/lib/api";
 import { HomeTractCollection } from "@/components/home-tract-collection";
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     title: "Writings | EndtimeWitness",
     description:
       "Browse biblical tracts and Christian reflections on Scripture, faith, readiness, and hope.",
-    url: "https://endtimewitnessing.com/writings",
+    url: `${SITE_URL}/writings`,
   },
 };
 

@@ -18,5 +18,6 @@ class Tract(TimestampMixin, Base):
     cover_image: Mapped[str | None] = mapped_column(Text, nullable=True)
     cover_image_alt: Mapped[str | None] = mapped_column(String(300), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="draft", index=True, nullable=False)
+    writing_type: Mapped[str] = mapped_column(String(30), default="reflection", index=True, nullable=False)
     featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     views: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

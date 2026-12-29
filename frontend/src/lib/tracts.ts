@@ -2,6 +2,7 @@ import { API_BASE_URL } from "@/lib/api";
 import { plainRichText } from "@/lib/rich-text";
 
 export type BlockType = "paragraph" | "heading" | "quote" | "list-item";
+export type WritingType = "reflection" | "biblical-tract";
 
 export type TractBlock = {
   type: BlockType;
@@ -20,12 +21,25 @@ export type TractSummary = {
   cover_image: string | null;
   cover_image_alt: string | null;
   status: "draft" | "published";
+  writing_type?: WritingType;
   featured: boolean;
   views: number;
   reading_minutes: number;
   created_at?: string | null;
   updated_at?: string | null;
 };
+
+export function resolveWritingType(
+  tract: Pick<TractSummary, "writing_type" | "tags">,
+): WritingType {
+  if (tract.writing_type === "biblical-tract" || tract.writing_type === "reflection") {
+    return tract.writing_type;
+  }
+  const tags = (tract.tags || []).map((tag) => tag.toLowerCase());
+  return tags.some((tag) => /scripture|bible|biblical/.test(tag))
+    ? "biblical-tract"
+    : "reflection";
+}
 
 export type TractDetail = TractSummary & {
   blocks: TractBlock[];
@@ -43,6 +57,7 @@ export type SubscriberItem = {
   consent_given: boolean;
   consent_at: string;
   active: boolean;
+  unsubscribed_at?: string | null;
   created_at: string;
 };
 

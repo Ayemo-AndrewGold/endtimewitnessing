@@ -1,6 +1,8 @@
+import json
 import math
 import uuid
 from pathlib import Path
+from typing import Literal
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
@@ -21,10 +23,44 @@ ALLOWED_IMAGE_TYPES = {
     "image/avif": ".avif",
 }
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+UPLOAD_CHUNK_BYTES = 64 * 1024  # 64 KB
+RICH_TEXT_PREFIX = "[[ETW-RICH-1]]"
+
+
+def plain_rich_text(text: str) -> str:
+    if not text.startswith(RICH_TEXT_PREFIX):
+        return text
+    try:
+        doc = json.loads(text[len(RICH_TEXT_PREFIX):])
+    except (ValueError, TypeError):
+        return text
+    if not isinstance(doc, dict):
+        return text
+    media = doc.get("media")
+    if isinstance(media, dict):
+        return str(media.get("label", ""))
+    runs = doc.get("runs")
+    if isinstance(runs, list):
+        return "".join(str(run.get("text", "")) for run in runs if isinstance(run, dict))
+    return text
+
+
+def detect_image_extension(header: bytes) -> str | None:
+    if header.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+        return ".webp"
+    if len(header) >= 12 and header[4:8] == b"ftyp" and header[8:12] in (b"avif", b"avis", b"mif1"):
+        return ".avif"
+    return None
 
 
 def compute_reading_minutes(blocks: list[dict]) -> int:
-    total_words = sum(len(str(block.get("text", "")).split()) for block in (blocks or []))
+    total_words = sum(
+        len(plain_rich_text(str(block.get("text", ""))).split()) for block in (blocks or [])
+    )
     return max(1, math.ceil(total_words / 200))
 
 
@@ -41,6 +77,7 @@ def serialize_tract(row: Tract, include_blocks: bool = True) -> dict:
         "cover_image": row.cover_image,
         "cover_image_alt": row.cover_image_alt,
         "status": row.status,
+        "writing_type": row.writing_type or "reflection",
         "featured": row.featured,
         "views": row.views,
         "reading_minutes": compute_reading_minutes(row.blocks),
@@ -66,7 +103,7 @@ def matches_query(row: Tract, query: str) -> bool:
         row.author,
         " ".join(row.tags or []),
         " ".join(f"#{t}" for t in (row.tags or [])),
-        " ".join(str(b.get("text", "")) for b in (row.blocks or [])),
+        " ".join(plain_rich_text(str(b.get("text", ""))) for b in (row.blocks or [])),
     ]
     haystack = " ".join(haystack_parts).lower()
     return needle in haystack
@@ -93,14 +130,15 @@ def find_suggested_tracts(db: Session, current: Tract, limit: int = 3) -> list[d
 def list_public_tracts(
     q: str | None = Query(None, description="Search title, excerpt, body, or #tag"),
     tag: str | None = Query(None, description="Filter by tag"),
+    writing_type: Literal["reflection", "biblical-tract"] | None = Query(
+        None, description="Filter by writing type"
+    ),
     db: Session = Depends(get_db),
 ):
-    rows = (
-        db.query(Tract)
-        .filter(Tract.status == "published")
-        .order_by(Tract.featured.desc(), Tract.date.desc(), Tract.id.desc())
-        .all()
-    )
+    query = db.query(Tract).filter(Tract.status == "published")
+    if writing_type:
+        query = query.filter(Tract.writing_type == writing_type)
+    rows = query.order_by(Tract.featured.desc(), Tract.date.desc(), Tract.id.desc()).all()
     if tag:
         clean_tag = normalize_tag(tag)
         rows = [row for row in rows if clean_tag in (row.tags or [])]
@@ -159,21 +197,38 @@ def admin_delete_tract(tract_id: int, db: Session = Depends(get_db)):
 
 @router.post("/admin/upload-image", dependencies=[Depends(require_editor)])
 async def admin_upload_image(file: UploadFile = File(...)):
-    ext = ALLOWED_IMAGE_TYPES.get(file.content_type or "")
-    if not ext:
+    claimed_ext = ALLOWED_IMAGE_TYPES.get(file.content_type or "")
+    if not claimed_ext:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please upload a JPG, PNG, WebP, or AVIF image.",
         )
-    contents = await file.read()
-    if len(contents) > MAX_IMAGE_BYTES:
+
+    chunks: list[bytes] = []
+    total_bytes = 0
+    while True:
+        chunk = await file.read(UPLOAD_CHUNK_BYTES)
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > MAX_IMAGE_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Image must be 5 MB or smaller.",
+            )
+        chunks.append(chunk)
+
+    contents = b"".join(chunks)
+    detected_ext = detect_image_extension(contents[:16])
+    if not detected_ext or detected_ext != claimed_ext:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Image must be 5 MB or smaller.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is not a valid JPG, PNG, WebP, or AVIF image.",
         )
+
     upload_dir = Path(get_settings().upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid.uuid4().hex}{ext}"
+    filename = f"{uuid.uuid4().hex}{detected_ext}"
     (upload_dir / filename).write_bytes(contents)
     return {"url": f"/uploads/{filename}"}
 

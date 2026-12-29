@@ -8,11 +8,11 @@ import {
   type TractSummary,
   formatReadTime,
   formatTractDate,
+  resolveWritingType,
 } from "@/lib/tracts";
 
-function categoryFor(tract: TractSummary) {
-  const tags = tract.tags.map((tag) => tag.toLowerCase());
-  return tags.some((tag) => /scripture|bible|biblical/.test(tag))
+function categoryLabelFor(tract: TractSummary) {
+  return resolveWritingType(tract) === "biblical-tract"
     ? "Biblical tract"
     : "Reflection";
 }
@@ -23,20 +23,20 @@ export function TractCard({ tract, eager = false }: {
 }) {
   const imageUrl = resolveMediaUrl(tract.cover_image);
   const href = `/tracts/${tract.slug}`;
-  const category = categoryFor(tract);
+  const category = categoryLabelFor(tract);
 
   return (
     <article className={`tract-card figma-tract-card${imageUrl ? "" : " tract-card-text-only"}`}>
-      {imageUrl ? (
-        <Link className="tract-image-link" href={href} aria-label={`Read ${tract.title}`}>
-          <div className="tract-image-wrap">
-            <MediaImage className="tract-image" src={imageUrl} alt={tract.cover_image_alt || tract.title} sizes="(max-width: 680px) 100vw, (max-width: 960px) 50vw, 33vw" loading={eager ? "eager" : "lazy"} />
-          </div>
-        </Link>
-      ) : (
-        <Link className="tract-image-link tract-image-link-empty" href={href} aria-label={`Read ${tract.title}`}>
-          <div className="tract-image-wrap" />
-        </Link>
+      {imageUrl && (
+        <div className="tract-image-wrap">
+          <MediaImage
+            className="tract-image"
+            src={imageUrl}
+            alt={tract.cover_image_alt || tract.title}
+            sizes="(max-width: 680px) 100vw, (max-width: 960px) 50vw, 33vw"
+            loading={eager ? "eager" : "lazy"}
+          />
+        </div>
       )}
 
       <div className="tract-card-details figma-tract-card-details">
@@ -53,13 +53,18 @@ export function TractCard({ tract, eager = false }: {
 
         <p className="tract-summary">{tract.excerpt}</p>
 
-        <div className="figma-card-publication">
-          <span><Image alt="" height={14} src="/images/figma/calendar.svg" width={14} />{formatTractDate(tract.date)}</span>
-        </div>
+        <div className="figma-card-footer">
+          <div className="figma-card-publication">
+            <span>
+              <Image alt="" height={14} src="/images/figma/calendar.svg" width={14} />
+              {formatTractDate(tract.date)}
+            </span>
+          </div>
 
-        <Link className="tract-read-cue figma-card-read" href={href}>
-          Read {category.toLowerCase()} <span aria-hidden="true">→</span>
-        </Link>
+          <span aria-hidden="true" className="tract-read-cue figma-card-read">
+            Read {category.toLowerCase()} <span>→</span>
+          </span>
+        </div>
       </div>
     </article>
   );

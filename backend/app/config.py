@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'gideonwrites.db').as_posix()}"
     database_password: str | None = None
     db_schema: str = "gideonwrites"
-    api_key: str = "gideon-admin-dev-key"
+    api_key: str = ""
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     upload_dir: str = str(BACKEND_DIR / "uploads")
 

@@ -1,8 +1,13 @@
+import secrets
 from datetime import datetime
 from sqlalchemy import Boolean, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from app.models.base import TimestampMixin, utc_now
+
+
+def generate_unsubscribe_token() -> str:
+    return secrets.token_urlsafe(32)
 
 
 class Subscriber(TimestampMixin, Base):
@@ -14,3 +19,13 @@ class Subscriber(TimestampMixin, Base):
         DateTime(timezone=True), default=utc_now, nullable=False
     )
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    unsubscribe_token: Mapped[str] = mapped_column(
+        String(128),
+        unique=True,
+        index=True,
+        default=generate_unsubscribe_token,
+        nullable=False,
+    )
+    unsubscribed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
