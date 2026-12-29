@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { MediaImage } from "@/components/media-image";
 import { ReaderFeedback } from "@/components/reader-feedback";
-import { ReadingProgress } from "@/components/reading-progress";
+import { ReadingTools } from "@/components/reading-tools";
+import { ScrollIndex } from "@/components/scroll-index";
 import { TractBody } from "@/components/tract-body";
 import { resolveMediaUrl } from "@/lib/api";
-import { MediaImage } from "@/components/media-image";
+import { plainRichText } from "@/lib/rich-text";
 import {
   type TractDetail,
   fetchTractBySlug,
   formatReadTime,
   formatTractDate,
   recordTractView,
+  resolveWritingType,
 } from "@/lib/tracts";
 
 export function TractReader({ slug }: { slug: string }) {
@@ -33,7 +36,6 @@ export function TractReader({ slug }: { slug: string }) {
         }
         setTract(data);
 
-        // Deduplicate view increments per browser session
         const storageKey = `gw-viewed:${slug}`;
         try {
           if (!sessionStorage.getItem(storageKey)) {
@@ -52,7 +54,7 @@ export function TractReader({ slug }: { slug: string }) {
       })
       .catch(() => {
         if (!active) return;
-        setError("Could not load this tract right now. Please try again.");
+        setError("We couldn't load this writing right now. Please try again.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -65,7 +67,7 @@ export function TractReader({ slug }: { slug: string }) {
 
   if (loading) {
     return (
-      <main className="reading-shell design-reading-shell" aria-busy="true">
+      <main className="reading-shell etw-reading-shell" aria-busy="true" id="main-content">
         <div className="article-skeleton">
           <div className="skeleton-block skeleton-meta" />
           <div className="skeleton-block skeleton-article-title" />
@@ -78,11 +80,11 @@ export function TractReader({ slug }: { slug: string }) {
 
   if (notFound) {
     return (
-      <main className="reading-shell">
+      <main className="reading-shell etw-reading-shell" id="main-content">
         <div className="tract-empty-state">
-          <p className="tract-empty-title">Tract not found</p>
-          <p className="tract-empty-copy">This writeup may have been moved or is still being prepared.</p>
-          <Link className="empty-reset-button" href="/">Back to all tracts</Link>
+          <p className="tract-empty-title">Writing not found</p>
+          <p className="tract-empty-copy">This piece may have been moved or is still being prepared.</p>
+          <Link className="empty-reset-button" href="/writings">Back to all writings</Link>
         </div>
       </main>
     );
@@ -90,11 +92,11 @@ export function TractReader({ slug }: { slug: string }) {
 
   if (error || !tract) {
     return (
-      <main className="reading-shell">
+      <main className="reading-shell etw-reading-shell" id="main-content">
         <div className="tract-empty-state" role="alert">
-          <p className="tract-empty-title">Unable to open tract</p>
+          <p className="tract-empty-title">Unable to open writing</p>
           <p className="tract-empty-copy">{error || "Something went wrong."}</p>
-          <Link className="empty-reset-button" href="/">Back to all tracts</Link>
+          <Link className="empty-reset-button" href="/writings">Back to all writings</Link>
         </div>
       </main>
     );
@@ -103,63 +105,88 @@ export function TractReader({ slug }: { slug: string }) {
   const imageUrl = resolveMediaUrl(tract.cover_image);
   const suggested = tract.suggested ?? [];
   const related = suggested[0];
-  const articleCategory = tract.tags.some((tag) => /scripture|bible|biblical/i.test(tag))
-    ? "Biblical tract"
-    : "Reflection";
+  const articleCategory =
+    resolveWritingType(tract) === "biblical-tract" ? "Biblical tract" : "Reflection";
+  const headings = tract.blocks.flatMap((block, index) =>
+    block.type === "heading" && block.text?.trim()
+      ? [{ id: `section-${index}`, text: plainRichText(block.text).trim() }]
+      : [],
+  );
 
   return (
-    <>
-      <ReadingProgress />
-      <main className="reading-shell design-reading-shell">
-        <div className="reading-back-row">
-          {/* <Link className="reading-back-link" href="/">
-            <span aria-hidden="true">←</span> Reading library
-          </Link> */}
+    <main className="reading-shell etw-reading-shell" id="main-content">
+      <Link className="etw-back-link" href="/writings">
+        <span aria-hidden="true">←</span> All writings
+      </Link>
+
+      <header className="etw-reading-header">
+        <p className="etw-reading-eyebrow">{articleCategory}</p>
+        <h1>{tract.title}</h1>
+        <div className="etw-reading-meta">
+          <span className="etw-reading-author">By {tract.author}</span>
+          <time dateTime={tract.date}>{formatTractDate(tract.date)}</time>
+          <span>{formatReadTime(tract.reading_minutes)}</span>
         </div>
+      </header>
 
-        <article className="design-reading-article">
-          <header className="design-reading-heading">
-            <p className="design-reading-meta">
-              <span>{articleCategory}</span>
-              <span className="design-reading-time">· &nbsp;{formatReadTime(tract.reading_minutes)}</span>
-            </p>
-            <h1>{tract.title}</h1>
-            <p className="design-reading-summary">{tract.excerpt}</p>
-            <div className="design-reading-publication">
-              <span className="design-calendar-mark" aria-hidden="true">▦</span>
-              <span>Published {formatTractDate(tract.date)}</span>
-            </div>
-          </header>
+      <ScrollIndex selector="#writing-body h1, #writing-body h2, #writing-body h3, #writing-body h4">
+        <ReadingTools key={tract.slug} title={tract.title} />
 
-          {imageUrl && (
-            <MediaImage alt={tract.cover_image_alt || tract.title} className="design-reading-image" src={imageUrl}
-              sizes="(max-width: 680px) 100vw, 850px" loading="eager" hideOnError />
-          )}
-
-          <div className="design-reading-copy">
-            <TractBody blocks={tract.blocks} closingNote={tract.closing_note} />
-            <ReaderFeedback />
-          </div>
-        </article>
-
-        {related && (
-          <section className="design-related-reading" aria-labelledby="design-related-title">
-            <h2 id="design-related-title">Related reading</h2>
-            <Link className="design-related-card" href={`/tracts/${related.slug}`}>
-              {resolveMediaUrl(related.cover_image) ? (
-                <MediaImage alt="" className="design-related-image" src={resolveMediaUrl(related.cover_image) || ""} sizes="120px" />
-              ) : (
-                <span className="design-related-image design-related-image-empty" aria-hidden="true" />
-              )}
-              <span className="design-related-copy">
-                <span className="design-related-meta">Reflection <span>· &nbsp;{formatReadTime(related.reading_minutes)}</span></span>
-                <span className="design-related-title">{related.title}</span>
-              </span>
-              <span className="design-related-next">Read next <span aria-hidden="true">→</span></span>
-            </Link>
-          </section>
+        {headings.length > 1 && (
+          <details className="writing-mobile-toc">
+            <summary>In this writing</summary>
+            <nav aria-label="Article contents">
+              {headings.map((heading) => (
+                <a href={`#${heading.id}`} key={heading.id}>
+                  {heading.text}
+                </a>
+              ))}
+            </nav>
+          </details>
         )}
-      </main>
-    </>
+
+        {imageUrl && (
+          <MediaImage
+            alt={tract.cover_image_alt || tract.title}
+            className="design-reading-image etw-reading-cover"
+            hideOnError
+            loading="eager"
+            sizes="(max-width: 680px) 100vw, 720px"
+            src={imageUrl}
+          />
+        )}
+
+        <TractBody blocks={tract.blocks} closingNote={tract.closing_note} />
+        <ReaderFeedback />
+      </ScrollIndex>
+
+      {related && (
+        <section className="design-related-reading" aria-labelledby="design-related-title">
+          <h2 id="design-related-title">Keep reading</h2>
+          <Link className="design-related-card" href={`/tracts/${related.slug}`}>
+            {resolveMediaUrl(related.cover_image) ? (
+              <MediaImage
+                alt=""
+                className="design-related-image"
+                sizes="120px"
+                src={resolveMediaUrl(related.cover_image) || ""}
+              />
+            ) : (
+              <span className="design-related-image design-related-image-empty" aria-hidden="true" />
+            )}
+            <span className="design-related-copy">
+              <span className="design-related-meta">
+                {resolveWritingType(related) === "biblical-tract" ? "Biblical tract" : "Reflection"}{" "}
+                <span>· &nbsp;{formatReadTime(related.reading_minutes)}</span>
+              </span>
+              <span className="design-related-title">{related.title}</span>
+            </span>
+            <span className="design-related-next">
+              Read next <span aria-hidden="true">→</span>
+            </span>
+          </Link>
+        </section>
+      )}
+    </main>
   );
 }
