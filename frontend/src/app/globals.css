@@ -1202,7 +1202,7 @@ button, input, textarea, select { font: inherit; }
   font-size: 13px;
   line-height: 20px;
 }
-.footer-subscribe-form { width: min(464px, 48%); }
+.footer-subscribe-form { width: min(480px, 50%); }
 .footer-subscribe-form > label[for="footer-email"] {
   display: block;
   margin-bottom: 8px;
@@ -1533,10 +1533,10 @@ button, input, textarea, select { font: inherit; }
 }
 .article-site-nav .reader-help { justify-self: end; }
 .figma-home-content .eyebrow, .figma-library-intro .eyebrow, .writings-intro .eyebrow { font-size: 12px; }
-.footer-subscribe-privacy {
-  margin: 4px 0 0;
+.footer-subscribe-form > p.footer-subscribe-privacy {
+  margin: 8px 0 0;
   padding-left: 38px;
-  color: #cdd8ca;
+  color: #a8baa5;
   font-size: 12px;
   line-height: 1.45;
 }
