@@ -909,9 +909,9 @@ button, input, textarea, select { font: inherit; }
 }
 .skip-link:focus { top: 12px; }
 .figma-home-content .welcome-copy {
-  width: min(480px, 42%);
-  max-width: 480px;
-  flex: 0 0 min(480px, 42%);
+  width: min(560px, 47%);
+  max-width: 560px;
+  flex: 0 0 min(560px, 47%);
 }
 .figma-home-content .eyebrow {
   margin: 0 0 23px;
@@ -934,22 +934,22 @@ button, input, textarea, select { font: inherit; }
   margin: 0;
   color: #17253a;
   font-family: var(--font-playfair), Georgia, serif;
-  font-size: clamp(54px, 5.1vw, 73px);
+  font-size: clamp(44px, 4.5vw, 66px);
   font-weight: 400;
-  letter-spacing: -3.1px;
-  line-height: 1.1;
+  letter-spacing: -0.025em;
+  line-height: 1.14;
 }
 .figma-home-content .welcome h1 em { color: #34563a; font-weight: 400; }
-.welcome-heading-line, .welcome-heading-em { display: block; line-height: 1.08; }
+.welcome-heading-line, .welcome-heading-em { display: block; line-height: 1.15; }
 .figma-home-content .welcome-description {
-  max-width: 402px;
-  margin: 23px 0 0;
+  max-width: 520px;
+  margin: 20px 0 0;
   color: #51554e;
   font-size: 18px;
-  line-height: 29px;
+  line-height: 1.65;
 }
 .welcome-actions {
-  margin-top: 23px;
+  margin-top: 24px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -968,6 +968,7 @@ button, input, textarea, select { font: inherit; }
   color: #fffdf9;
   font-size: 14px;
   font-weight: 600;
+  transition: background-color 150ms ease;
 }
 .welcome-primary-action:hover { background: #27462d; }
 .welcome-primary-action span { font-size: 18px; }
@@ -2640,9 +2641,9 @@ html, body { max-width: 100%; overflow-x: clip; }
 }
 
 @media (max-width: 1000px) {
-  .figma-home-content .welcome { gap: 32px; }
-  .figma-home-content .welcome-copy { width: 42%; flex-basis: 42%; }
-  .figma-home-content .welcome h1 { font-size: clamp(48px, 6.2vw, 62px); }
+  .figma-home-content .welcome { gap: 28px; }
+  .figma-home-content .welcome-copy { width: 50%; max-width: none; flex: 0 0 50%; }
+  .figma-home-content .welcome h1 { font-size: clamp(36px, 4.6vw, 52px); }
   .welcome-photograph { height: 390px; }
   .figma-tract-grid { gap: 16px; }
   .figma-tract-card-details { padding: 16px; }
@@ -2651,6 +2652,25 @@ html, body { max-width: 100%; overflow-x: clip; }
     flex-direction: column;
     align-items: flex-end;
     gap: 6px;
+  }
+}
+
+@media (max-width: 860px) {
+  .figma-home-content .welcome {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+  }
+  .figma-home-content .welcome-copy {
+    width: 100%;
+    max-width: none;
+    flex: 0 0 auto;
+  }
+  .figma-home-content .welcome-description {
+    max-width: 56ch;
+  }
+  .welcome-photograph {
+    width: 100%;
   }
 }
 
