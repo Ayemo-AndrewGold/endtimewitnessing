@@ -5,11 +5,15 @@ export function SubscribersPanel({
   subscribersAvailable,
   loading,
   onRefresh,
+  onToggleActive,
+  onDelete,
 }: {
   subscribers: SubscriberItem[];
   subscribersAvailable: boolean;
   loading: boolean;
   onRefresh: () => void;
+  onToggleActive: (sub: SubscriberItem) => void;
+  onDelete: (sub: SubscriberItem) => void;
 }) {
   return (
     <section className="admin-panel">
@@ -17,7 +21,7 @@ export function SubscribersPanel({
         <div>
           <h1 className="admin-panel-title">Email Subscribers</h1>
           <p className="admin-panel-subtitle">
-            Readers who consented to receive new EndtimeWitness tracts by email.
+            Readers who subscribed to receive new EndtimeWitness writings by email.
           </p>
         </div>
         <button
@@ -39,7 +43,7 @@ export function SubscribersPanel({
         <div className="tract-empty-state">
           <p className="tract-empty-title">No subscribers yet</p>
           <p className="tract-empty-copy">
-            When readers subscribe from the modal, they will appear here.
+            When readers subscribe from the footer, they will appear here.
           </p>
         </div>
       ) : (
@@ -48,8 +52,9 @@ export function SubscribersPanel({
             <thead>
               <tr>
                 <th>Email</th>
-                <th>Consent</th>
+                <th>Status</th>
                 <th>Subscribed</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -57,11 +62,35 @@ export function SubscribersPanel({
                 <tr key={sub.id}>
                   <td>{sub.email}</td>
                   <td>
-                    <span className="status-pill status-published">
-                      Consented
+                    <span
+                      className={`status-pill ${sub.active ? "status-published" : "status-draft"}`}
+                    >
+                      {sub.active ? "Active" : "Unsubscribed"}
                     </span>
                   </td>
-                  <td>{new Date(sub.consent_at).toLocaleDateString()}</td>
+                  <td>
+                    {sub.active || !sub.unsubscribed_at
+                      ? new Date(sub.consent_at).toLocaleDateString()
+                      : `Left ${new Date(sub.unsubscribed_at).toLocaleDateString()}`}
+                  </td>
+                  <td>
+                    <div className="admin-list-actions">
+                      <button
+                        className="admin-ghost-btn"
+                        onClick={() => onToggleActive(sub)}
+                        type="button"
+                      >
+                        {sub.active ? "Unsubscribe" : "Reactivate"}
+                      </button>
+                      <button
+                        className="admin-ghost-btn admin-danger-text"
+                        onClick={() => onDelete(sub)}
+                        type="button"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -57,6 +57,7 @@ export type SubscriberItem = {
   consent_given: boolean;
   consent_at: string;
   active: boolean;
+  unsubscribed_at?: string | null;
   created_at: string;
 };
 

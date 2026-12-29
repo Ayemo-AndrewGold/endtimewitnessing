@@ -1223,6 +1223,7 @@ button, input, textarea, select { font: inherit; }
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 .footer-subscribe-controls:focus-within { border-color: #ecd1aa; box-shadow: 0 0 0 3px rgba(236, 209, 170, 0.35); }
+.footer-subscribe-controls.has-error { border-color: #f4a482; box-shadow: 0 0 0 3px rgba(244, 164, 130, 0.35); }
 .footer-subscribe-controls input {
   height: 40px;
   min-width: 0;
@@ -1299,14 +1300,27 @@ button, input, textarea, select { font: inherit; }
   accent-color: #ecd1aa;
   cursor: pointer;
 }
-.footer-subscribe-message {
-  margin: 8px 0 0;
-  padding-left: 14px;
+.footer-subscribe-form > p.footer-subscribe-message {
+  margin: 10px 0 0;
+  padding: 9px 14px;
+  border-radius: 10px;
   font-size: 13px;
+  font-weight: 500;
   line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.footer-subscribe-error { color: #ffd7c2; }
-.footer-subscribe-success { color: #d8f2d4; }
+.footer-subscribe-form > p.footer-subscribe-error {
+  border: 1px solid rgba(244, 164, 130, 0.5);
+  background: rgba(180, 72, 42, 0.28);
+  color: #ffe8dc;
+}
+.footer-subscribe-form > p.footer-subscribe-success {
+  border: 1px solid rgba(173, 224, 163, 0.45);
+  background: rgba(74, 138, 69, 0.28);
+  color: #e4f7e0;
+}
 .footer-subscribe-form > p {
   margin: 5px 0 0;
   padding-left: 14px;
@@ -1540,6 +1554,39 @@ button, input, textarea, select { font: inherit; }
   font-size: 12px;
   line-height: 1.45;
 }
+.footer-unsubscribe-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-unsubscribe-link:hover { color: #fffdf9; }
+.footer-unsubscribe-link:focus-visible { outline: 2px solid #ecd1aa; outline-offset: 2px; border-radius: 2px; }
+.unsubscribe-state { display: flex; flex-direction: column; gap: 14px; }
+.unsubscribe-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-top: 4px; }
+.unsubscribe-actions-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.unsubscribe-secondary-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d5cab9;
+  border-radius: 8px;
+  background: transparent;
+  color: #51554e;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.unsubscribe-secondary-btn:hover { background: #f5f0e7; color: #17253a; }
+.unsubscribe-secondary-btn:disabled { opacity: 0.65; cursor: wait; }
+.unsubscribe-secondary-btn:focus-visible { outline: 2px solid #34563a; outline-offset: 2px; }
 .footer-eyebrow img { margin-left: -1.5px; }
 .figma-tract-card .tract-summary {
   position: relative;

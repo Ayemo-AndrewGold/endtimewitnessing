@@ -2,10 +2,28 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useRef, useState } from "react";
+import { UnsubscribeModal } from "@/components/unsubscribe-modal";
 import { API_BASE_URL } from "@/lib/api";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function UnsubscribeQueryWatcher() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const token = searchParams.get("unsubscribe")?.trim() || "";
+
+  if (!token) return null;
+
+  return (
+    <UnsubscribeModal
+      onClose={() => router.replace(pathname, { scroll: false })}
+      token={token}
+    />
+  );
+}
 
 export function SiteFooter() {
   const emailRef = useRef<HTMLInputElement>(null);
@@ -16,6 +34,7 @@ export function SiteFooter() {
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<"email" | "consent" | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [unsubscribeOpen, setUnsubscribeOpen] = useState(false);
 
   async function handleSubscribe(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,7 +120,7 @@ export function SiteFooter() {
 
           <form className="footer-subscribe-form" noValidate onSubmit={handleSubscribe}>
             <label htmlFor="footer-email">Email address</label>
-            <div className="footer-subscribe-controls">
+            <div className={`footer-subscribe-controls${errorField === "email" ? " has-error" : ""}`}>
               <input
                 aria-describedby={error && errorField === "email" ? "footer-subscribe-error" : undefined}
                 aria-invalid={errorField === "email" ? true : undefined}
@@ -159,7 +178,15 @@ export function SiteFooter() {
               <span>I agree to receive new writings by email.</span>
             </label>
             <p className="footer-subscribe-privacy">
-              Occasional new writings only — never shared, unsubscribe anytime.
+              Occasional new writings only — never shared,{" "}
+              <button
+                className="footer-unsubscribe-link"
+                onClick={() => setUnsubscribeOpen(true)}
+                type="button"
+              >
+                unsubscribe anytime
+              </button>
+              .
             </p>
 
             {error && (
@@ -168,12 +195,12 @@ export function SiteFooter() {
                 id="footer-subscribe-error"
                 role="alert"
               >
-                {error}
+                <span aria-hidden="true">⚠</span> {error}
               </p>
             )}
             {successMessage && (
               <p className="footer-subscribe-message footer-subscribe-success" role="status">
-                {successMessage}
+                <span aria-hidden="true">✓</span> {successMessage}
               </p>
             )}
           </form>
@@ -191,6 +218,13 @@ export function SiteFooter() {
           GCFT Church <Image alt="" height={15} src="/images/figma/external-link.svg" width={15} />
         </a>
       </div>
+
+      {unsubscribeOpen && (
+        <UnsubscribeModal onClose={() => setUnsubscribeOpen(false)} />
+      )}
+      <Suspense fallback={null}>
+        <UnsubscribeQueryWatcher />
+      </Suspense>
     </footer>
   );
 }

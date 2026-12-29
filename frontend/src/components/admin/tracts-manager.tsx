@@ -358,6 +358,61 @@ export function TractsManager() {
     }
   }
 
+  async function handleToggleSubscriber(sub: SubscriberItem) {
+    if (!key) return;
+    const nextActive = !sub.active;
+    try {
+      const res = await fetch(`${API_BASE_URL}/subscribers/admin/${sub.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": key,
+        },
+        body: JSON.stringify({ active: nextActive }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.detail || "Could not update subscriber status.");
+      }
+      const updated: SubscriberItem = data;
+      setSubscribers((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
+      setBanner({
+        type: "success",
+        text: nextActive
+          ? `Reactivated ${updated.email}.`
+          : `Unsubscribed ${updated.email}.`,
+      });
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not update subscriber.",
+      });
+    }
+  }
+
+  async function handleDeleteSubscriber(sub: SubscriberItem) {
+    if (!key) return;
+    const confirmed = window.confirm(
+      `Remove ${sub.email} from the subscriber list permanently?`,
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/subscribers/admin/${sub.id}`, {
+        method: "DELETE",
+        headers: { "X-API-Key": key },
+      });
+      if (!res.ok) throw new Error("Could not remove subscriber.");
+      setSubscribers((prev) => prev.filter((row) => row.id !== sub.id));
+      setBanner({ type: "success", text: `Removed ${sub.email}.` });
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not remove subscriber.",
+      });
+    }
+  }
+
   return (
     <div className="admin-shell">
       <header className="admin-topbar">
@@ -443,6 +498,8 @@ export function TractsManager() {
               subscribersAvailable={subscribersAvailable}
               loading={loading}
               onRefresh={() => loadData(key)}
+              onToggleActive={handleToggleSubscriber}
+              onDelete={handleDeleteSubscriber}
             />
           ) : editing ? (
             <TractEditor

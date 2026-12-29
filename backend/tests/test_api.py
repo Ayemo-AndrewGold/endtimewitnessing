@@ -281,3 +281,100 @@ def test_writing_type_default_persistence_filtering_and_validation(env):
     )
     assert upd.status_code == 200
     assert upd.json()["writing_type"] == "reflection"
+
+
+def test_unsubscribe_by_token_and_email_and_resubscribe(env):
+    client, _ = env
+    headers = {"X-API-Key": TEST_API_KEY}
+
+    # Subscribe
+    sub_res = client.post("/subscribers", json={"email": "peace@example.com", "consent": True})
+    assert sub_res.status_code == 201
+
+    # Grab private unsubscribe token from DB
+    from app.models.subscriber import Subscriber
+
+    db_gen = app.dependency_overrides[get_db]()
+    db = next(db_gen)
+    sub = db.query(Subscriber).filter(Subscriber.email == "peace@example.com").one()
+    token = sub.unsubscribe_token
+    assert token
+    try:
+        next(db_gen)
+    except StopIteration:
+        pass
+
+    # Neither token nor email -> 422
+    assert client.post("/subscribers/unsubscribe", json={}).status_code == 422
+
+    # Invalid token -> 404
+    assert client.post("/subscribers/unsubscribe", json={"token": "bad-token"}).status_code == 404
+
+    # Valid token unsubscribes
+    unsub = client.post("/subscribers/unsubscribe", json={"token": token})
+    assert unsub.status_code == 200
+    assert unsub.json()["status"] == "unsubscribed"
+
+    # Repeat token unsubscribe -> already_unsubscribed
+    unsub_again = client.post("/subscribers/unsubscribe", json={"token": token})
+    assert unsub_again.status_code == 200
+    assert unsub_again.json()["status"] == "already_unsubscribed"
+
+    # Admin list reflects inactive status & unsubscribed_at without leaking token
+    listed = client.get("/subscribers/admin", headers=headers)
+    assert listed.status_code == 200
+    row = listed.json()[0]
+    assert row["active"] is False
+    assert row["unsubscribed_at"] is not None
+    assert "unsubscribe_token" not in row
+
+    # Resubscribe clears unsubscribed_at and sets active=True
+    resub = client.post("/subscribers", json={"email": "peace@example.com", "consent": True})
+    assert resub.status_code == 201
+    assert resub.json()["status"] == "resubscribed"
+    row_after = client.get("/subscribers/admin", headers=headers).json()[0]
+    assert row_after["active"] is True
+    assert row_after["unsubscribed_at"] is None
+
+    # Email-based unsubscribe works and unknown email returns non-enumerating 200
+    email_unsub = client.post("/subscribers/unsubscribe", json={"email": "PEACE@example.com"})
+    assert email_unsub.status_code == 200
+    assert email_unsub.json()["status"] == "unsubscribed"
+    assert client.get("/subscribers/admin", headers=headers).json()[0]["active"] is False
+
+    unknown_unsub = client.post("/subscribers/unsubscribe", json={"email": "nobody@example.com"})
+    assert unknown_unsub.status_code == 200
+    assert unknown_unsub.json()["status"] == "unsubscribed"
+
+
+def test_admin_subscriber_update_and_delete(env):
+    client, _ = env
+    headers = {"X-API-Key": TEST_API_KEY}
+
+    client.post("/subscribers", json={"email": "manage@example.com", "consent": True})
+    sub_id = client.get("/subscribers/admin", headers=headers).json()[0]["id"]
+
+    # Auth required
+    assert client.patch(f"/subscribers/admin/{sub_id}", json={"active": False}).status_code == 401
+    assert client.delete(f"/subscribers/admin/{sub_id}").status_code == 401
+
+    # Deactivate
+    deact = client.patch(f"/subscribers/admin/{sub_id}", json={"active": False}, headers=headers)
+    assert deact.status_code == 200
+    assert deact.json()["active"] is False
+    assert deact.json()["unsubscribed_at"] is not None
+
+    # Reactivate
+    react = client.patch(f"/subscribers/admin/{sub_id}", json={"active": True}, headers=headers)
+    assert react.status_code == 200
+    assert react.json()["active"] is True
+    assert react.json()["unsubscribed_at"] is None
+
+    # Unknown id -> 404
+    assert client.patch("/subscribers/admin/9999", json={"active": False}, headers=headers).status_code == 404
+    assert client.delete("/subscribers/admin/9999", headers=headers).status_code == 404
+
+    # Delete
+    deleted = client.delete(f"/subscribers/admin/{sub_id}", headers=headers)
+    assert deleted.status_code == 204
+    assert client.get("/subscribers/admin", headers=headers).json() == []
