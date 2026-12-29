@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <>
       <SiteHeader />
-      <main className="home-content figma-home-content">
+      <main className="home-content figma-home-content" id="main-content">
         <section className="welcome" aria-labelledby="welcome-title">
           <div className="welcome-copy">
             <h1 id="welcome-title">
@@ -25,9 +25,9 @@ export default function Home() {
               <Link className="welcome-primary-action" href="/writings">
                 Explore writings <span aria-hidden="true">→</span>
               </Link>
-          <Suspense fallback={<Link className="welcome-featured-action" href="/writings">Read the featured reflection</Link>}>
-            <FeaturedReflectionLink />
-          </Suspense>
+              <Suspense fallback={<span aria-hidden="true" className="welcome-featured-placeholder" />}>
+                <FeaturedReflectionLink />
+              </Suspense>
             </div>
           </div>
           <HeroCarousel />
@@ -35,9 +35,22 @@ export default function Home() {
 
         <Suspense
           fallback={
-            <section className="latest-section" aria-busy="true">
-              <div className="section-heading">
-                <h2>Latest tracts</h2>
+            <section className="latest-section figma-library" aria-busy="true" id="latest">
+              <header className="figma-library-intro">
+                <p className="eyebrow">The reading library</p>
+                <h2 id="latest-title">A place to go deeper</h2>
+                <p>Take your time with a reflection, or explore what Scripture teaches through a biblical tract.</p>
+              </header>
+              <div className="tract-grid figma-tract-grid">
+                {[1, 2, 3].map((item) => (
+                  <div className="tract-card figma-tract-card tract-card-text-only tract-card-skeleton" key={item}>
+                    <div className="tract-card-details figma-tract-card-details">
+                      <div className="skeleton-block skeleton-meta" />
+                      <div className="skeleton-block skeleton-title" />
+                      <div className="skeleton-block skeleton-line" />
+                    </div>
+                  </div>
+                ))}
               </div>
             </section>
           }
@@ -46,7 +59,12 @@ export default function Home() {
         </Suspense>
       </main>
       <SiteFooter />
-      <ReaderHelp floating />
+      <ReaderHelp
+        answer="Reflections are short devotional pieces for daily encouragement; biblical tracts walk step-by-step through a passage or theme of Scripture."
+        answerLabel="About EndtimeWitness"
+        floating
+        question="How are tracts and reflections different?"
+      />
     </>
   );
 }

@@ -13,6 +13,7 @@ SEED_TRACTS = [
         "cover_image_alt": "A sunlit writing desk with an open notebook and a cup of tea",
         "closing_note": "Take a quiet moment today. Where have you sensed grace in the ordinary?",
         "status": "published",
+        "writing_type": "reflection",
         "featured": True,
         "views": 148,
         "blocks": [
@@ -53,6 +54,7 @@ SEED_TRACTS = [
         "cover_image_alt": "A narrow path along a misty green coastline above the sea",
         "closing_note": "What promise of Scripture is anchoring your heart this week?",
         "status": "published",
+        "writing_type": "biblical-tract",
         "featured": False,
         "views": 94,
         "blocks": [
@@ -105,6 +107,7 @@ SEED_TRACTS = [
         "cover_image_alt": "A quiet morning still life with folded linen, a cup, and flowers",
         "closing_note": "Set aside fifteen unhurried minutes tomorrow morning—no phone, just the Word.",
         "status": "published",
+        "writing_type": "reflection",
         "featured": False,
         "views": 112,
         "blocks": [
@@ -137,6 +140,7 @@ SEED_TRACTS = [
         "cover_image_alt": None,
         "closing_note": "Rest tonight knowing He who began a good work in you is faithful to complete it.",
         "status": "published",
+        "writing_type": "reflection",
         "featured": False,
         "views": 67,
         "blocks": [

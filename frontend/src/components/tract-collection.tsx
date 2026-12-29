@@ -6,17 +6,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TractCard } from "@/components/tract-card";
 import {
   type TractSummary,
+  type WritingType,
   fetchPublicTracts,
   normalizeTagInput,
+  resolveWritingType,
 } from "@/lib/tracts";
 
-type WritingFilter = "all" | "reflection" | "biblical-tract";
+type WritingFilter = "all" | WritingType;
 
-function categoryFor(tract: TractSummary): Exclude<WritingFilter, "all"> {
-  const tags = tract.tags.map((tag) => tag.toLowerCase());
-  return tags.some((tag) => /scripture|bible|biblical/.test(tag))
-    ? "biblical-tract"
-    : "reflection";
+function categoryFor(tract: TractSummary): WritingType {
+  return resolveWritingType(tract);
 }
 
 export function TractCollection({ variant = "home", initialTracts }: { variant?: "home" | "archive"; initialTracts?: TractSummary[] }) {
@@ -34,29 +33,27 @@ export function TractCollection({ variant = "home", initialTracts }: { variant?:
   }, [searchParams]);
 
   const [query, setQuery] = useState(initialParam);
+  const [prevInitialParam, setPrevInitialParam] = useState(initialParam);
   const [tracts, setTracts] = useState<TractSummary[]>(initialTracts ?? []);
   const loadedQuery = useRef<string | null>(initialTracts ? "" : null);
   const [writingFilter, setWritingFilter] = useState<WritingFilter>("all");
   const [loading, setLoading] = useState(!initialTracts);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [retryTick, setRetryTick] = useState(0);
 
-  // Sync if URL query/tag changes externally (e.g. navigating from an article tag)
-  useEffect(() => {
+  if (initialParam !== prevInitialParam) {
+    setPrevInitialParam(initialParam);
     setQuery(initialParam);
     setPage(1);
-  }, [initialParam]);
+  }
 
   useEffect(() => {
     const trimmed = query.trim();
     if (loadedQuery.current === trimmed) {
-      setLoading(false);
-      setError(null);
       return;
     }
     let active = true;
-    setLoading(true);
-    setError(null);
 
     const isExactTagQuery = /^#[a-z0-9-]+$/i.test(trimmed);
     const params = isExactTagQuery
@@ -66,6 +63,8 @@ export function TractCollection({ variant = "home", initialTracts }: { variant?:
         : undefined;
 
     const timer = setTimeout(() => {
+      setLoading(true);
+      setError(null);
       fetchPublicTracts(params)
         .then((data) => {
           if (!active) return;
@@ -75,7 +74,7 @@ export function TractCollection({ variant = "home", initialTracts }: { variant?:
         })
         .catch(() => {
           if (!active) return;
-          setError("Could not load tracts right now. Make sure the backend server is running.");
+          setError("We couldn't load the library right now. Please try again in a moment.");
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -86,7 +85,14 @@ export function TractCollection({ variant = "home", initialTracts }: { variant?:
       active = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, retryTick]);
+
+  function handleRetry() {
+    loadedQuery.current = null;
+    setError(null);
+    setLoading(true);
+    setRetryTick((tick) => tick + 1);
+  }
 
   function updateSearch(nextValue: string) {
     setQuery(nextValue);
@@ -140,33 +146,63 @@ export function TractCollection({ variant = "home", initialTracts }: { variant?:
 
       <div className="figma-library-controls">
         <div className="tag-filter-bar" aria-label="Filter by topic">
-            <button className={`tag-filter-chip${writingFilter === "all" ? " is-active" : ""}`} onClick={() => setWritingFilter("all")} type="button">
-              All writings
-            </button>
-            <button className={`tag-filter-chip${writingFilter === "reflection" ? " is-active" : ""}`} onClick={() => setWritingFilter("reflection")} type="button">
+          <button
+            aria-pressed={writingFilter === "all"}
+            className={`tag-filter-chip${writingFilter === "all" ? " is-active" : ""}`}
+            onClick={() => setWritingFilter("all")}
+            type="button"
+          >
+            All <span className="tag-filter-count">{tracts.length}</span>
+          </button>
+          {categoryCounts.reflection > 0 && (
+            <button
+              aria-pressed={writingFilter === "reflection"}
+              className={`tag-filter-chip${writingFilter === "reflection" ? " is-active" : ""}`}
+              onClick={() => setWritingFilter("reflection")}
+              type="button"
+            >
               Reflections <span className="tag-filter-count">{categoryCounts.reflection}</span>
             </button>
-            <button className={`tag-filter-chip${writingFilter === "biblical-tract" ? " is-active" : ""}`} onClick={() => setWritingFilter("biblical-tract")} type="button">
+          )}
+          {categoryCounts["biblical-tract"] > 0 && (
+            <button
+              aria-pressed={writingFilter === "biblical-tract"}
+              className={`tag-filter-chip${writingFilter === "biblical-tract" ? " is-active" : ""}`}
+              onClick={() => setWritingFilter("biblical-tract")}
+              type="button"
+            >
               Biblical tracts <span className="tag-filter-count">{categoryCounts["biblical-tract"]}</span>
             </button>
+          )}
         </div>
-        <div className="figma-library-status">
-          <span>Showing {shownCount} {shownCount === 1 ? "writing" : "writings"}</span>
-          <span className="figma-sort-pill">Newest first</span>
+        <div aria-live="polite" className="figma-library-status">
+          <span>
+            {variant === "home" && matchingTracts.length > shownCount
+              ? `Showing ${shownCount} of ${matchingTracts.length} writings`
+              : `Showing ${shownCount} ${shownCount === 1 ? "writing" : "writings"}`}
+          </span>
+          <span aria-hidden="true" className="figma-status-sep">·</span>
+          <span className="figma-sort-pill">Sorted by newest</span>
         </div>
       </div>
 
       {error ? (
         <div className="tract-empty-state" role="alert">
-          <p className="tract-empty-title">Unable to load tracts</p>
+          <p className="tract-empty-title">Unable to load writings</p>
           <p className="tract-empty-copy">{error}</p>
+          <button
+            className="empty-reset-button"
+            onClick={handleRetry}
+            type="button"
+          >
+            Try again
+          </button>
         </div>
       ) : loading ? (
-        <div className="tract-grid" aria-busy="true" aria-label="Loading tracts">
+        <div className="tract-grid figma-tract-grid" aria-busy="true" aria-label="Loading writings">
           {[1, 2, 3].map((item) => (
-            <div className="tract-card tract-card-skeleton" key={item}>
-              <div className="skeleton-block skeleton-image" />
-              <div className="tract-card-details">
+            <div className="tract-card figma-tract-card tract-card-text-only tract-card-skeleton" key={item}>
+              <div className="tract-card-details figma-tract-card-details">
                 <div className="skeleton-block skeleton-meta" />
                 <div className="skeleton-block skeleton-title" />
                 <div className="skeleton-block skeleton-line" />
@@ -176,17 +212,22 @@ export function TractCollection({ variant = "home", initialTracts }: { variant?:
         </div>
       ) : visibleTracts.length === 0 ? (
         <div className="tract-empty-state">
-          <p className="tract-empty-title">No matching tracts found</p>
+          <p className="tract-empty-title">No matching writings found</p>
           <p className="tract-empty-copy">
-            Try a different word or clear your search filter to see all writeups.
+            {query
+              ? "Try a different word or clear your search filter to see all writings."
+              : "No writings are available in this category yet. Show all writings to keep reading."}
           </p>
-          {query && (
+          {(query || writingFilter !== "all") && (
             <button
               className="empty-reset-button"
-              onClick={() => updateSearch("")}
+              onClick={() => {
+                setWritingFilter("all");
+                if (query) updateSearch("");
+              }}
               type="button"
             >
-              Show all tracts
+              Show all writings
             </button>
           )}
         </div>

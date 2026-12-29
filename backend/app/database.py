@@ -1,4 +1,4 @@
-from sqlalchemy import MetaData, create_engine, text
+from sqlalchemy import MetaData, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from app.config import get_settings
 
@@ -25,6 +25,23 @@ def init_db() -> None:
         with engine.begin() as conn:
             conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{DB_SCHEMA}"'))
     Base.metadata.create_all(bind=engine)
+    _ensure_tract_writing_type_column()
+
+
+def _ensure_tract_writing_type_column() -> None:
+    inspector = inspect(engine)
+    if not inspector.has_table("tracts", schema=DB_SCHEMA):
+        return
+    columns = {col["name"] for col in inspector.get_columns("tracts", schema=DB_SCHEMA)}
+    if "writing_type" in columns:
+        return
+    table_ref = f'"{DB_SCHEMA}".tracts' if DB_SCHEMA else "tracts"
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                f"ALTER TABLE {table_ref} ADD COLUMN writing_type VARCHAR(30) NOT NULL DEFAULT 'reflection'"
+            )
+        )
 
 
 def get_db():

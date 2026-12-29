@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { ReaderHelp } from "@/components/reader-help";
 import { SiteFooter } from "@/components/site-footer";
 import { TractReader } from "@/components/tract-reader";
-import { resolveMediaUrl } from "@/lib/api";
+import { SITE_URL, resolveMediaUrl } from "@/lib/api";
 import { fetchTractBySlug } from "@/lib/tracts";
 
 export async function generateMetadata({
@@ -35,7 +35,7 @@ export async function generateMetadata({
         type: "article",
         title: tract.title,
         description,
-        url: `https://endtimewitnessing.com${canonical}`,
+        url: `${SITE_URL}${canonical}`,
         publishedTime: tract.date || undefined,
         modifiedTime: tract.updated_at || undefined,
         authors: tract.author ? [tract.author] : undefined,
@@ -64,7 +64,7 @@ async function TractReaderShell({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  return <TractReader slug={slug} />;
+  return <TractReader key={slug} slug={slug} />;
 }
 
 export default function TractPage({

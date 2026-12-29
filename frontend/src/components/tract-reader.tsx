@@ -23,9 +23,6 @@ export function TractReader({ slug }: { slug: string }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setNotFound(false);
-    setError(null);
 
     fetchTractBySlug(slug)
       .then((data) => {
